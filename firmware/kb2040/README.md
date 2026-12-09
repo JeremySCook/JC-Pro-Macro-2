@@ -1,0 +1,41 @@
+# JC Pro Macro 2 firmware for Adafruit KB2040
+
+CircuitPython firmware with a live USB serial configurator. Factory layers are Volume, Volume-mod, and Final Cut.
+
+## Install
+
+1. Put [CircuitPython for KB2040](https://circuitpython.org/board/adafruit_kb2040/) on the board (UF2).
+2. From the [Adafruit CircuitPython bundle](https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases), copy into `CIRCUITPY/lib/`:
+   - `adafruit_hid/`
+   - `adafruit_displayio_ssd1306.mpy`
+   - `adafruit_display_text/`
+   - `neopixel.mpy`
+   - `adafruit_bus_device/`
+   - `i2cdisplaybus.mpy` (CircuitPython 9+)
+3. Copy to `CIRCUITPY/`: `boot.py`, `code.py`, `pins.py`, `schema.py`, `store.py`, `runtime.py`, `protocol.py`, `hid_map.py`, and `default_config.json`.
+4. Open `configurator/index.html` in Chrome or Edge, click **Connect**, pick the CircuitPython **data** port.
+
+`boot.py` makes `CIRCUITPY` read-only on the computer so the firmware can save `config.json`. Use **Unlock drive** in the configurator (or send `{"cmd":"unlock"}`) when you need to change `code.py`. That reboot is one-shot; the next reboot locks the drive again.
+
+## Pins (QMK map)
+
+| Function | KB2040 pad |
+| --- | --- |
+| Encoder A/B | D0 / D1 (QMK D2/D3 = Arduino 0/1) |
+| OLED SCL/SDA | D3 / D2 (QMK D0/D1 = Arduino 3/2) |
+| NeoPixels | D5 (12 pixels, underglow 8–11) |
+| Keys 0–9 | D4, A3, MISO, D8, A2, MOSI, SCK, A0, A1, D10 |
+
+If the OLED stays blank, swap encoder and I2C pins in `pins.py` only.
+
+## Serial protocol
+
+Newline-terminated JSON on the extra CDC data port:
+
+- `{"cmd":"hello"}`
+- `{"cmd":"get"}`
+- `{"cmd":"set","config":{...}}` — live, RAM only
+- `{"cmd":"save"}` — writes `config.json`
+- `{"cmd":"unlock"}` — host-writable drive, then reboot
+
+A `set` that fails schema checks leaves the running keymap unchanged.

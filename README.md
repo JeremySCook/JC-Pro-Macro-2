@@ -8,7 +8,11 @@ Available now on Tindie: https://www.tindie.com/products/jeremycook/jc-pro-macro
 
 ![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/JCPM2.jpg)
 
-Manual: https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/documentation  
+Manual: https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/documentation
+
+KB2040 live configurator (Chrome or Edge): https://jeremyscook.github.io/JC-Pro-Macro-2/
+
+Firmware: [`firmware/kb2040`](firmware/kb2040) — source for the page: [`configurator`](configurator)  
 
 # Intro Video (YouTube):
 

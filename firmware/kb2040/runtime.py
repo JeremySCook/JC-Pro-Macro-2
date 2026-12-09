@@ -1,0 +1,317 @@
+import time
+
+import digitalio
+import neopixel
+import rotaryio
+import usb_hid
+from adafruit_hid.consumer_control import ConsumerControl
+from adafruit_hid.keyboard import Keyboard
+
+import hid_map
+import pins
+from schema import KEY_COUNT
+
+FIRMWARE_NAME = "jcpm2-kb2040"
+FIRMWARE_VERSION = "1.0.0"
+DEBOUNCE_S = 0.02
+# tg/df fire on press; bounce often looks like a second press.
+PRESS_LOCK_S = 0.08
+PRESS_LOCK_TYPES = ("df", "tg", "led_toggle", "led_hue", "led_brightness", "media")
+
+
+def _clamp(value, low, high):
+    if value < low:
+        return low
+    if value > high:
+        return high
+    return value
+
+
+def _scale(color, brightness):
+    return (
+        color[0] * brightness // 255,
+        color[1] * brightness // 255,
+        color[2] * brightness // 255,
+    )
+
+
+class Pad:
+    def __init__(self, config):
+        self.config = config
+        self.keyboard = Keyboard(usb_hid.devices)
+        self.cc = ConsumerControl(usb_hid.devices)
+        self.keys = []
+        for pin in pins.KEY_PINS:
+            switch = digitalio.DigitalInOut(pin)
+            switch.direction = digitalio.Direction.INPUT
+            switch.pull = digitalio.Pull.UP
+            self.keys.append(switch)
+        self.pressed = [False] * KEY_COUNT
+        self.held = [None] * KEY_COUNT
+        self._raw = [False] * KEY_COUNT
+        self._raw_since = [0.0] * KEY_COUNT
+        self._lock_until = [0.0] * KEY_COUNT
+        self.encoder = rotaryio.IncrementalEncoder(pins.ENCODER_A, pins.ENCODER_B)
+        self.last_encoder = self.encoder.position
+        self.pixels = neopixel.NeoPixel(
+            pins.PIXEL_PIN, pins.PIXEL_COUNT, auto_write=False, brightness=1.0
+        )
+        self.status = None
+        if getattr(pins, "STATUS_PIXEL", None) is not None:
+            try:
+                self.status = neopixel.NeoPixel(
+                    pins.STATUS_PIXEL, 1, auto_write=True, brightness=1.0
+                )
+            except Exception as exc:
+                print("status pixel unavailable", exc)
+        self.display = None
+        self.oled_labels = []
+        self._init_oled()
+        self.default_layer = config["layers"][0]["id"]
+        self.toggled = set()
+        self.momentary = set()
+        self.hue_shift = 0
+        self._oled_text = None
+        self._rebuild_index()
+        self.apply_visuals()
+
+    def _init_oled(self):
+        try:
+            import displayio
+            import terminalio
+            import busio
+            from adafruit_display_text import label
+            import adafruit_displayio_ssd1306
+
+            displayio.release_displays()
+            i2c = busio.I2C(pins.OLED_SCL, pins.OLED_SDA)
+            try:
+                from i2cdisplaybus import I2CDisplayBus
+
+                bus = I2CDisplayBus(i2c, device_address=pins.OLED_ADDRESS)
+            except ImportError:
+                bus = displayio.I2CDisplay(i2c, device_address=pins.OLED_ADDRESS)
+            self.display = adafruit_displayio_ssd1306.SSD1306(
+                bus, width=128, height=64, rotation=180
+            )
+            splash = displayio.Group()
+            self.oled_labels = []
+            # terminalio.FONT is ~6x12; four 16px rows match QMK's four caption lines.
+            for row in range(4):
+                lab = label.Label(terminalio.FONT, text=" ", color=0xFFFFFF)
+                try:
+                    lab.anchor_point = (0.0, 0.0)
+                    lab.anchored_position = (0, row * 16)
+                except (AttributeError, TypeError):
+                    lab.x = 0
+                    lab.y = 6 + row * 16
+                splash.append(lab)
+                self.oled_labels.append(lab)
+            try:
+                self.display.root_group = splash
+            except AttributeError:
+                self.display.show(splash)
+        except Exception as exc:
+            print("oled unavailable", exc)
+            self.display = None
+            self.oled_labels = []
+
+    def _rebuild_index(self):
+        self.by_id = {}
+        self.order = []
+        for index, layer in enumerate(self.config["layers"]):
+            self.by_id[layer["id"]] = (index, layer)
+            self.order.append(layer["id"])
+        if self.default_layer not in self.by_id:
+            self.default_layer = self.order[0]
+        self.toggled = {lid for lid in self.toggled if lid in self.by_id}
+        self.momentary = {lid for lid in self.momentary if lid in self.by_id}
+
+    def replace_config(self, config):
+        _preflight(config)
+        try:
+            self.keyboard.release_all()
+        except Exception:
+            pass
+        self.config = config
+        self.pressed = [False] * KEY_COUNT
+        self.held = [None] * KEY_COUNT
+        self._raw = [False] * KEY_COUNT
+        self._raw_since = [0.0] * KEY_COUNT
+        self._lock_until = [0.0] * KEY_COUNT
+        self._rebuild_index()
+        self.apply_visuals()
+
+    def active_layer(self):
+        best_id = self.default_layer
+        best_index = self.by_id[best_id][0]
+        for lid in self.toggled.union(self.momentary):
+            index = self.by_id[lid][0]
+            if index >= best_index:
+                best_index = index
+                best_id = lid
+        return self.by_id[best_id][1]
+
+    def _fallthrough(self, action, getter):
+        if action.get("type") != "none":
+            return action
+        default_layer = self.by_id[self.default_layer][1]
+        fallback = getter(default_layer)
+        if fallback.get("type") == "none":
+            return action
+        return fallback
+
+    def _key_action(self, index):
+        layer = self.active_layer()
+        return self._fallthrough(layer["keys"][index], lambda item: item["keys"][index])
+
+    def _encoder_action(self, side):
+        layer = self.active_layer()
+        return self._fallthrough(
+            layer["encoder"][side], lambda item: item["encoder"][side]
+        )
+
+    def apply_visuals(self):
+        layer = self.active_layer()
+        if self.config.get("leds_on", True):
+            brightness = _clamp(int(self.config.get("brightness", 180)), 0, 255)
+            under = list(layer.get("underglow", [0, 0, 0]))
+            if self.hue_shift:
+                under = _rotate_hue(under, self.hue_shift)
+            color = _scale(under, brightness)
+            key_colors = layer.get("key_colors")
+            for i in range(pins.PIXEL_COUNT):
+                if i in pins.UNDERGLOW_INDICES:
+                    self.pixels[i] = (0, 0, 0)
+                elif i < pins.KEY_LED_COUNT and key_colors and key_colors[i]:
+                    self.pixels[i] = _scale(key_colors[i], brightness)
+                else:
+                    self.pixels[i] = color
+        else:
+            color = (0, 0, 0)
+            self.pixels.fill(color)
+        self.pixels.show()
+        if self.status is not None:
+            self.status[0] = color
+        if self.oled_labels:
+            rows = _oled_rows(layer.get("oled", []))
+            if rows != self._oled_text:
+                for lab, line in zip(self.oled_labels, rows):
+                    lab.text = (line or " ")[:21]
+                self._oled_text = rows
+
+    def _tap(self, action):
+        self._down(action)
+        time.sleep(0.01)
+        self._up(action)
+
+    def _down(self, action):
+        kind = action.get("type")
+        if kind == "key":
+            self.keyboard.press(*hid_map.key_codes(action["codes"]))
+        elif kind == "media":
+            self.cc.send(hid_map.media_code(action["code"]))
+        elif kind == "df":
+            self.default_layer = action["layer"]
+            self.toggled.clear()
+            self.apply_visuals()
+        elif kind == "tg":
+            lid = action["layer"]
+            if lid in self.toggled:
+                self.toggled.remove(lid)
+            else:
+                self.toggled.add(lid)
+            self.apply_visuals()
+        elif kind == "mo":
+            self.momentary.add(action["layer"])
+            self.apply_visuals()
+        elif kind == "led_brightness":
+            self.config["brightness"] = _clamp(
+                int(self.config.get("brightness", 180)) + int(action.get("delta", 0)),
+                0,
+                255,
+            )
+            self.apply_visuals()
+        elif kind == "led_hue":
+            self.hue_shift = (self.hue_shift + 32) % 256
+            self.apply_visuals()
+        elif kind == "led_toggle":
+            self.config["leds_on"] = not self.config.get("leds_on", True)
+            self.apply_visuals()
+
+    def _up(self, action):
+        kind = action.get("type")
+        if kind == "key":
+            self.keyboard.release(*hid_map.key_codes(action["codes"]))
+        elif kind == "mo":
+            self.momentary.discard(action["layer"])
+            self.apply_visuals()
+
+    def poll(self):
+        now = time.monotonic()
+        for index, switch in enumerate(self.keys):
+            raw = not switch.value
+            if raw != self._raw[index]:
+                self._raw[index] = raw
+                self._raw_since[index] = now
+                continue
+            if raw == self.pressed[index]:
+                continue
+            if (now - self._raw_since[index]) < DEBOUNCE_S:
+                continue
+            if raw:
+                if now < self._lock_until[index]:
+                    self.pressed[index] = True
+                    continue
+                action = self._key_action(index)
+                self.held[index] = action
+                self._down(action)
+                if action and action.get("type") in PRESS_LOCK_TYPES:
+                    self._lock_until[index] = now + PRESS_LOCK_S
+            else:
+                action = self.held[index]
+                if action is not None:
+                    self._up(action)
+                self.held[index] = None
+            self.pressed[index] = raw
+
+        position = self.encoder.position
+        delta = position - self.last_encoder
+        if delta != 0:
+            self.last_encoder = position
+            side = "cw" if delta > 0 else "ccw"
+            self._tap(self._encoder_action(side))
+
+
+def _oled_rows(oled):
+    # QMK used 7 write_ln calls (caption, blank, caption, ...) with an 8px font.
+    if len(oled) >= 7:
+        return [oled[0], oled[2], oled[4], oled[6]]
+    filled = [line for line in oled if line != ""]
+    while len(filled) < 4:
+        filled.append("")
+    return filled[:4]
+
+
+def _preflight(config):
+    for layer in config["layers"]:
+        actions = list(layer["keys"])
+        actions.append(layer["encoder"]["ccw"])
+        actions.append(layer["encoder"]["cw"])
+        for action in actions:
+            kind = action.get("type")
+            if kind == "key":
+                hid_map.key_codes(action["codes"])
+            elif kind == "media":
+                hid_map.media_code(action["code"])
+
+
+def _rotate_hue(color, shift):
+    # Cheap RGB rotation so RM_NEXT has a visible effect.
+    r, g, b = color
+    shift = shift % 3
+    if shift == 1:
+        return [b, r, g]
+    if shift == 2:
+        return [g, b, r]
+    return [r, g, b]

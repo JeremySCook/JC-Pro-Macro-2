@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "brightness": 180,
+  "leds_on": true,
+  "layers": [
+    {
+      "id": "volume",
+      "name": "Volume",
+      "oled": [
+        "(VOL- VOL+) LAYER0",
+        "",
+        "MUTE      SLOW FAST",
+        "",
+        "LAYR      10BK 10FW",
+        "",
+        "MREV MPLA MFWD +OPT"
+      ],
+      "underglow": [60, 0, 0],
+      "keys": [
+        { "type": "media", "code": "MUTE" },
+        { "type": "key", "codes": ["LEFT_SHIFT", "COMMA"] },
+        { "type": "key", "codes": ["LEFT_SHIFT", "PERIOD"] },
+        { "type": "df", "layer": "fcpx" },
+        { "type": "key", "codes": ["J"] },
+        { "type": "key", "codes": ["L"] },
+        { "type": "media", "code": "SCAN_PREVIOUS_TRACK" },
+        { "type": "media", "code": "PLAY_PAUSE" },
+        { "type": "media", "code": "SCAN_NEXT_TRACK" },
+        { "type": "tg", "layer": "volume_mod" }
+      ],
+      "encoder": {
+        "ccw": { "type": "media", "code": "VOLUME_DECREMENT" },
+        "cw": { "type": "media", "code": "VOLUME_INCREMENT" }
+      }
+    },
+    {
+      "id": "volume_mod",
+      "name": "Volume-mod",
+      "oled": [
+        "____ ____ 0-MOD",
+        "",
+        "____      BRI+ ANIM",
+        "",
+        "____      BRI- TOGG",
+        "",
+        "EMOJ ____ ____ -OPT"
+      ],
+      "underglow": [30, 0, 30],
+      "keys": [
+        { "type": "none" },
+        { "type": "led_brightness", "delta": 20 },
+        { "type": "led_hue" },
+        { "type": "none" },
+        { "type": "led_brightness", "delta": -20 },
+        { "type": "led_toggle" },
+        { "type": "key", "codes": ["LEFT_CONTROL", "LEFT_GUI", "SPACE"] },
+        { "type": "none" },
+        { "type": "none" },
+        { "type": "tg", "layer": "volume_mod" }
+      ],
+      "encoder": {
+        "ccw": { "type": "none" },
+        "cw": { "type": "none" }
+      }
+    },
+    {
+      "id": "fcpx",
+      "name": "Final Cut",
+      "oled": [
+        "(FRA- FRA+) FCPX",
+        "",
+        "XXXX      BRAK ZOM+",
+        "",
+        "LAYR      KFRA ZOM-",
+        "",
+        "BACK STOP FORW DELT"
+      ],
+      "underglow": [0, 60, 0],
+      "keys": [
+        { "type": "key", "codes": ["LEFT_SHIFT", "LEFT_GUI", "B"] },
+        { "type": "key", "codes": ["LEFT_GUI", "B"] },
+        { "type": "key", "codes": ["LEFT_GUI", "EQUALS"] },
+        { "type": "df", "layer": "volume" },
+        { "type": "key", "codes": ["LEFT_ALT", "K"] },
+        { "type": "key", "codes": ["LEFT_GUI", "MINUS"] },
+        { "type": "key", "codes": ["J"] },
+        { "type": "key", "codes": ["K"] },
+        { "type": "key", "codes": ["L"] },
+        { "type": "key", "codes": ["BACKSPACE"] }
+      ],
+      "encoder": {
+        "ccw": { "type": "key", "codes": ["LEFT_ARROW"] },
+        "cw": { "type": "key", "codes": ["RIGHT_ARROW"] }
+      }
+    }
+  ]
+}

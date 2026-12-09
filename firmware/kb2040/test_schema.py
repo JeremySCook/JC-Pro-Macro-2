@@ -1,0 +1,41 @@
+import json
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(__file__)
+sys.path.insert(0, HERE)
+
+from schema import validate_config  # noqa: E402
+
+
+class SchemaTests(unittest.TestCase):
+    def test_default_config(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        self.assertIsNone(validate_config(config))
+        self.assertEqual([layer["id"] for layer in config["layers"]], ["volume", "volume_mod", "fcpx"])
+        self.assertEqual(config["layers"][0]["keys"][3], {"type": "df", "layer": "fcpx"})
+        self.assertEqual(config["layers"][2]["keys"][3], {"type": "df", "layer": "volume"})
+
+    def test_rejects_bad_version(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["version"] = 99
+        self.assertEqual(validate_config(config), "unsupported config version")
+
+    def test_rejects_short_keymap(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["layers"][0]["keys"].pop()
+        self.assertEqual(validate_config(config), "layer needs 10 keys")
+
+    def test_rejects_unknown_layer(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["layers"][0]["keys"][3] = {"type": "df", "layer": "kicad"}
+        self.assertEqual(validate_config(config), "layer id not found")
+
+
+if __name__ == "__main__":
+    unittest.main()

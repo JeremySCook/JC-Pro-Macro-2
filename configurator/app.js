@@ -1,0 +1,534 @@
+import { DEFAULT_CONFIG, KEY_SLOTS } from "./default-config.js";
+import { BoardLink } from "./protocol.js";
+
+const KEY_NAMES = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "I",
+  "J",
+  "K",
+  "L",
+  "M",
+  "N",
+  "O",
+  "P",
+  "Q",
+  "R",
+  "S",
+  "T",
+  "U",
+  "V",
+  "W",
+  "X",
+  "Y",
+  "Z",
+  "SPACE",
+  "ENTER",
+  "ESCAPE",
+  "TAB",
+  "BACKSPACE",
+  "DELETE",
+  "COMMA",
+  "PERIOD",
+  "MINUS",
+  "EQUALS",
+  "LEFT_ARROW",
+  "RIGHT_ARROW",
+  "UP_ARROW",
+  "DOWN_ARROW",
+  "LEFT_SHIFT",
+  "LEFT_CONTROL",
+  "LEFT_ALT",
+  "LEFT_GUI",
+];
+
+const MEDIA_NAMES = [
+  "MUTE",
+  "VOLUME_INCREMENT",
+  "VOLUME_DECREMENT",
+  "PLAY_PAUSE",
+  "SCAN_NEXT_TRACK",
+  "SCAN_PREVIOUS_TRACK",
+  "STOP",
+];
+
+const link = new BoardLink();
+let config = structuredClone(DEFAULT_CONFIG);
+let layerIndex = 0;
+let selected = { kind: "key", index: 0 };
+let dirty = false;
+let setTimer = null;
+
+const els = {
+  status: document.getElementById("status"),
+  connect: document.getElementById("connect"),
+  save: document.getElementById("save"),
+  unlock: document.getElementById("unlock"),
+  tabs: document.getElementById("tabs"),
+  pad: document.getElementById("pad"),
+  editor: document.getElementById("editor"),
+  addLayer: document.getElementById("add-layer"),
+};
+
+function setStatus(text) {
+  els.status.textContent = text;
+}
+
+function currentLayer() {
+  return config.layers[layerIndex];
+}
+
+const SHORT = {
+  SCAN_PREVIOUS_TRACK: "PREV",
+  SCAN_NEXT_TRACK: "NEXT",
+  PLAY_PAUSE: "PLAY",
+  VOLUME_INCREMENT: "VOL+",
+  VOLUME_DECREMENT: "VOL-",
+  LEFT_SHIFT: "SFT",
+  LEFT_CONTROL: "CTL",
+  LEFT_ALT: "ALT",
+  LEFT_GUI: "GUI",
+  BACKSPACE: "BSPC",
+  LEFT_ARROW: "LEFT",
+  RIGHT_ARROW: "RGHT",
+  PERIOD: ".",
+  COMMA: ",",
+  EQUALS: "=",
+  MINUS: "-",
+  SPACE: "SPC",
+  volume_mod: "mod",
+  fcpx: "FCPX",
+  volume: "VOL",
+};
+
+function shortName(name) {
+  return SHORT[name] || name;
+}
+
+function labelAction(action) {
+  if (!action || action.type === "none") {
+    return "—";
+  }
+  if (action.type === "key") {
+    return (action.codes || []).map(shortName).join("+");
+  }
+  if (action.type === "media") {
+    return shortName(action.code);
+  }
+  if (action.type === "df") {
+    return "DF " + shortName(action.layer);
+  }
+  if (action.type === "tg") {
+    return "TG " + shortName(action.layer);
+  }
+  if (action.type === "mo") {
+    return "MO " + shortName(action.layer);
+  }
+  if (action.type === "led_brightness") {
+    return action.delta > 0 ? "BRI+" : "BRI-";
+  }
+  if (action.type === "led_hue") {
+    return "HUE";
+  }
+  if (action.type === "led_toggle") {
+    return "LED";
+  }
+  return action.type;
+}
+
+function rgbToHex(rgb) {
+  return (
+    "#" +
+    (rgb || [0, 0, 0])
+      .map((part) => part.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+function hexToRgb(hex) {
+  const value = hex.replace("#", "");
+  return [
+    parseInt(value.slice(0, 2), 16),
+    parseInt(value.slice(2, 4), 16),
+    parseInt(value.slice(4, 6), 16),
+  ];
+}
+
+function markDirty() {
+  dirty = true;
+  if (!link.connected) {
+    return;
+  }
+  clearTimeout(setTimer);
+  setTimer = setTimeout(pushLive, 180);
+}
+
+async function pushLive() {
+  if (!link.connected) {
+    return;
+  }
+  try {
+    const reply = await link.set(config);
+    if (!reply.ok) {
+      setStatus("Board rejected config: " + reply.error);
+      return;
+    }
+    setStatus("Live on pad (not saved)");
+  } catch (error) {
+    setStatus(error.message);
+  }
+}
+
+function renderTabs() {
+  els.tabs.innerHTML = "";
+  config.layers.forEach((layer, index) => {
+    const button = document.createElement("button");
+    button.textContent = layer.name;
+    button.className = index === layerIndex ? "active" : "";
+    button.onclick = () => {
+      layerIndex = index;
+      render();
+    };
+    els.tabs.appendChild(button);
+  });
+}
+
+function renderPad() {
+  const layer = currentLayer();
+  els.pad.innerHTML = "";
+  const keys = document.createElement("div");
+  keys.className = "pad-keys";
+  KEY_SLOTS.forEach((slot) => {
+    const button = document.createElement("button");
+    button.className = "key";
+    button.style.gridColumn = String(slot.col + 1);
+    button.style.gridRow = String(slot.row + 1);
+    if (selected.kind === "key" && selected.index === slot.id) {
+      button.classList.add("selected");
+    }
+    button.innerHTML =
+      "<small>" +
+      slot.label +
+      "</small><span>" +
+      labelAction(layer.keys[slot.id]) +
+      "</span>";
+    button.onclick = () => {
+      selected = { kind: "key", index: slot.id };
+      render();
+    };
+    keys.appendChild(button);
+  });
+  els.pad.appendChild(keys);
+  const encoder = document.createElement("button");
+  encoder.className = "encoder" + (selected.kind === "encoder" ? " selected" : "");
+  encoder.textContent = "ENC";
+  encoder.title =
+    labelAction(layer.encoder.ccw) + " / " + labelAction(layer.encoder.cw);
+  encoder.onclick = () => {
+    selected = { kind: "encoder" };
+    render();
+  };
+  els.pad.appendChild(encoder);
+}
+
+function select(id, options, value) {
+  const node = document.createElement("select");
+  node.id = id;
+  for (const option of options) {
+    const item = document.createElement("option");
+    item.value = option;
+    item.textContent = option;
+    if (option === value) {
+      item.selected = true;
+    }
+    node.appendChild(item);
+  }
+  return node;
+}
+
+function actionEditor(action, onChange) {
+  const wrap = document.createElement("div");
+  const type = select(
+    "type",
+    ["none", "key", "media", "df", "tg", "mo", "led_brightness", "led_hue", "led_toggle"],
+    action.type || "none"
+  );
+  wrap.appendChild(labeled("Type", type));
+  type.onchange = () => onChange(blankAction(type.value, action));
+
+  if (action.type === "key") {
+    const codes = document.createElement("input");
+    codes.value = (action.codes || []).join("+");
+    codes.placeholder = "LEFT_GUI+C";
+    wrap.appendChild(labeled("Keycodes (plus-separated)", codes));
+    const hint = document.createElement("select");
+    hint.appendChild(new Option("Insert keycode…", ""));
+    KEY_NAMES.forEach((name) => hint.appendChild(new Option(name, name)));
+    hint.onchange = () => {
+      if (!hint.value) {
+        return;
+      }
+      const next = [...(action.codes || [])];
+      if (!next.includes(hint.value)) {
+        next.push(hint.value);
+      }
+      onChange({ type: "key", codes: next });
+    };
+    wrap.appendChild(labeled("Add", hint));
+    codes.onchange = () => {
+      onChange({
+        type: "key",
+        codes: codes.value
+          .split("+")
+          .map((part) => part.trim())
+          .filter(Boolean),
+      });
+    };
+  }
+  if (action.type === "media") {
+    const media = select("media", MEDIA_NAMES, action.code || "PLAY_PAUSE");
+    wrap.appendChild(labeled("Media", media));
+    media.onchange = () => onChange({ type: "media", code: media.value });
+  }
+  if (action.type === "df" || action.type === "tg" || action.type === "mo") {
+    const layers = config.layers.map((layer) => layer.id);
+    const target = select("layer", layers, action.layer || layers[0]);
+    wrap.appendChild(labeled("Layer", target));
+    target.onchange = () =>
+      onChange({ type: action.type, layer: target.value });
+  }
+  if (action.type === "led_brightness") {
+    const delta = document.createElement("input");
+    delta.type = "number";
+    delta.value = String(action.delta || 20);
+    wrap.appendChild(labeled("Delta", delta));
+    delta.onchange = () =>
+      onChange({ type: "led_brightness", delta: Number(delta.value) });
+  }
+  return wrap;
+}
+
+function labeled(text, control) {
+  const field = document.createElement("div");
+  field.className = "field";
+  const label = document.createElement("label");
+  label.textContent = text;
+  field.appendChild(label);
+  field.appendChild(control);
+  return field;
+}
+
+function blankAction(type, previous) {
+  if (type === "key") {
+    return { type, codes: previous.codes || ["A"] };
+  }
+  if (type === "media") {
+    return { type, code: previous.code || "PLAY_PAUSE" };
+  }
+  if (type === "df" || type === "tg" || type === "mo") {
+    return { type, layer: previous.layer || config.layers[0].id };
+  }
+  if (type === "led_brightness") {
+    return { type, delta: previous.delta || 20 };
+  }
+  return { type };
+}
+
+function renderEditor() {
+  const layer = currentLayer();
+  els.editor.innerHTML = "";
+  const name = document.createElement("input");
+  name.value = layer.name;
+  name.oninput = () => {
+    layer.name = name.value;
+    renderTabs();
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Layer name", name));
+
+  const color = document.createElement("input");
+  color.type = "color";
+  color.value = rgbToHex(layer.underglow);
+  color.oninput = () => {
+    layer.underglow = hexToRgb(color.value);
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Underglow", color));
+
+  const oled = document.createElement("textarea");
+  oled.value = (layer.oled || []).join("\n");
+  oled.oninput = () => {
+    layer.oled = oled.value.split("\n");
+    markDirty();
+  };
+  els.editor.appendChild(labeled("OLED labels", oled));
+
+  if (selected.kind === "key") {
+    const heading = document.createElement("h3");
+    heading.textContent = "Key " + selected.index;
+    els.editor.appendChild(heading);
+    els.editor.appendChild(
+      actionEditor(layer.keys[selected.index], (next) => {
+        layer.keys[selected.index] = next;
+        markDirty();
+        renderPad();
+        renderEditor();
+      })
+    );
+  } else {
+    const heading = document.createElement("h3");
+    heading.textContent = "Encoder";
+    els.editor.appendChild(heading);
+    els.editor.appendChild(document.createTextNode("Counter-clockwise"));
+    els.editor.appendChild(
+      actionEditor(layer.encoder.ccw, (next) => {
+        layer.encoder.ccw = next;
+        markDirty();
+        renderPad();
+        renderEditor();
+      })
+    );
+    els.editor.appendChild(document.createTextNode("Clockwise"));
+    els.editor.appendChild(
+      actionEditor(layer.encoder.cw, (next) => {
+        layer.encoder.cw = next;
+        markDirty();
+        renderPad();
+        renderEditor();
+      })
+    );
+  }
+
+  const remove = document.createElement("button");
+  remove.textContent = "Remove this layer";
+  remove.disabled = config.layers.length < 2;
+  remove.onclick = () => {
+    const removed = config.layers[layerIndex].id;
+    config.layers.splice(layerIndex, 1);
+    layerIndex = Math.max(0, layerIndex - 1);
+    retargetLayers(removed, config.layers[0].id);
+    markDirty();
+    render();
+  };
+  els.editor.appendChild(remove);
+}
+
+function retargetLayers(removed, fallback) {
+  for (const layer of config.layers) {
+    for (const action of layer.keys) {
+      if (action.layer === removed) {
+        action.layer = fallback;
+      }
+    }
+    for (const side of ["ccw", "cw"]) {
+      if (layer.encoder[side].layer === removed) {
+        layer.encoder[side].layer = fallback;
+      }
+    }
+  }
+}
+
+function render() {
+  const connected = link.connected;
+  els.save.disabled = !connected;
+  els.unlock.disabled = !connected;
+  els.connect.textContent = connected ? "Disconnect" : "Connect";
+  renderTabs();
+  renderPad();
+  renderEditor();
+}
+
+els.connect.onclick = async () => {
+  if (link.connected) {
+    await link.disconnect();
+    setStatus("Disconnected");
+    render();
+    return;
+  }
+  try {
+    await link.connect();
+    const hello = await link.hello();
+    if (!hello.ok) {
+      throw new Error("not a JC Pro Macro data port");
+    }
+    const got = await link.get();
+    if (!got.ok || !got.config) {
+      throw new Error(got.error || "get failed");
+    }
+    config = got.config;
+    layerIndex = 0;
+    dirty = false;
+    setStatus("Connected to " + hello.firmware + " " + hello.version);
+    render();
+  } catch (error) {
+    setStatus(error.message);
+    try {
+      await link.disconnect();
+    } catch {
+      /* ignore */
+    }
+    render();
+  }
+};
+
+els.save.onclick = async () => {
+  try {
+    const live = await link.set(config);
+    if (!live.ok) {
+      throw new Error(live.error);
+    }
+    const saved = await link.save();
+    if (!saved.ok) {
+      throw new Error(saved.error);
+    }
+    dirty = false;
+    setStatus("Saved to pad");
+  } catch (error) {
+    setStatus(error.message);
+  }
+};
+
+els.unlock.onclick = async () => {
+  try {
+    await link.unlock();
+    setStatus("Drive unlocked; board is rebooting");
+  } catch (error) {
+    setStatus(error.message);
+  }
+};
+
+els.addLayer.onclick = () => {
+  const id = "layer_" + (config.layers.length + 1);
+  const none = { type: "none" };
+  config.layers.push({
+    id,
+    name: "Layer " + (config.layers.length + 1),
+    oled: [id.toUpperCase(), "", "", "", "", "", ""],
+    underglow: [40, 40, 40],
+    keys: Array.from({ length: 10 }, () => ({ ...none })),
+    encoder: { ccw: { ...none }, cw: { ...none } },
+  });
+  layerIndex = config.layers.length - 1;
+  markDirty();
+  render();
+};
+
+link.onDisconnected = () => {
+  setStatus("Pad disconnected");
+  render();
+};
+
+if (!("serial" in navigator)) {
+  setStatus("Open this page in Chrome or Edge to talk to the pad.");
+  els.connect.disabled = true;
+} else {
+  setStatus("Not connected. Connect the KB2040 and use the data serial port.");
+}
+
+render();
