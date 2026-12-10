@@ -388,7 +388,7 @@ function renderEditor() {
     layer.underglow = hexToRgb(color.value);
     markDirty();
   };
-  els.editor.appendChild(labeled("Underglow", color));
+  els.editor.appendChild(labeled("LED color", color));
 
   const oled = document.createElement("textarea");
   oled.value = (layer.oled || []).join("\n");
