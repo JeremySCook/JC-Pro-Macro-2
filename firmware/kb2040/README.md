@@ -13,9 +13,16 @@ CircuitPython firmware with a live USB serial configurator. Factory layers are V
    - `adafruit_bus_device/`
    - `i2cdisplaybus.mpy` (CircuitPython 9+)
 3. Copy to `CIRCUITPY/`: `boot.py`, `code.py`, `pins.py`, `schema.py`, `store.py`, `runtime.py`, `protocol.py`, `hid_map.py`, and `default_config.json`.
-4. Open `configurator/index.html` in Chrome or Edge, click **Connect**, pick the CircuitPython **data** port.
 
-`boot.py` makes `CIRCUITPY` read-only on the computer so the firmware can save `config.json`. Use **Unlock drive** in the configurator (or send `{"cmd":"unlock"}`) when you need to change `code.py`. That reboot is one-shot; the next reboot locks the drive again.
+## Configurator
+
+Open **https://jeremyscook.github.io/JC-Pro-Macro-2/** in **Chrome or Edge** (not Safari). Plug in the KB2040 and click **Connect**.
+
+The board lists **two** serial ports. Use the CircuitPython **data** port, not the REPL. On macOS that is usually the **higher** number (for example `…3` rather than `…1`). If Connect times out, pick the other port.
+
+Edits apply live. **Save** writes them to the pad. **Unlock drive** is only for updating firmware files on `CIRCUITPY`.
+
+`boot.py` makes `CIRCUITPY` read-only on the computer so the firmware can save `config.json`. Unlock reboots once with a writable drive; the next reboot locks it again.
 
 ## Pins (QMK map)
 
