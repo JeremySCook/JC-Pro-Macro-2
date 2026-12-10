@@ -45,7 +45,7 @@ export const DEFAULT_CONFIG = {
         "",
         "____      BRI- TOGG",
         "",
-        "EMOJ ____ ____ -OPT",
+        "EMOJ SNAKE ____ -OPT",
       ],
       underglow: [30, 0, 30],
       keys: [
@@ -56,7 +56,7 @@ export const DEFAULT_CONFIG = {
         { type: "led_brightness", delta: -20 },
         { type: "led_toggle" },
         { type: "key", codes: ["LEFT_CONTROL", "LEFT_GUI", "SPACE"] },
-        { type: "none" },
+        { type: "game_snake" },
         { type: "none" },
         { type: "tg", layer: "volume_mod" },
       ],

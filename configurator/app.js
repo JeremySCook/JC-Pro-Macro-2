@@ -141,6 +141,9 @@ function labelAction(action) {
   if (action.type === "led_toggle") {
     return "UGLOW";
   }
+  if (action.type === "game_snake") {
+    return "SNAKE";
+  }
   return action.type;
 }
 
@@ -258,7 +261,18 @@ function actionEditor(action, onChange) {
   const wrap = document.createElement("div");
   const type = select(
     "type",
-    ["none", "key", "media", "df", "tg", "mo", "led_brightness", "led_anim", "led_toggle"],
+    [
+      "none",
+      "key",
+      "media",
+      "df",
+      "tg",
+      "mo",
+      "led_brightness",
+      "led_anim",
+      "led_toggle",
+      "game_snake",
+    ],
     action.type || "none"
   );
   wrap.appendChild(labeled("Type", type));

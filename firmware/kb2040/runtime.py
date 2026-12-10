@@ -25,6 +25,7 @@ PRESS_LOCK_TYPES = (
     "led_anim",
     "led_brightness",
     "media",
+    "game_snake",
 )
 ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
 LED_TICK_S = 0.03
@@ -84,6 +85,8 @@ class Pad:
                 print("status pixel unavailable", exc)
         self.display = None
         self.oled_labels = []
+        self._oled_group = None
+        self._snake = None
         self._init_oled()
         self.default_layer = config["layers"][0]["id"]
         self.toggled = set()
@@ -116,6 +119,7 @@ class Pad:
                 bus, width=128, height=64, rotation=180
             )
             splash = displayio.Group()
+            self._oled_group = splash
             self.oled_labels = []
             # terminalio.FONT is ~6x12; four 16px rows match QMK's four caption lines.
             for row in range(4):
@@ -132,10 +136,20 @@ class Pad:
                 self.display.root_group = splash
             except AttributeError:
                 self.display.show(splash)
+            try:
+                from snake import SnakeGame
+
+                self._snake = SnakeGame()
+                self._snake.setup(self.display, splash)
+            except Exception as snake_exc:
+                print("snake unavailable", snake_exc)
+                self._snake = None
         except Exception as exc:
             print("oled unavailable", exc)
             self.display = None
             self.oled_labels = []
+            self._oled_group = None
+            self._snake = None
 
     def _rebuild_index(self):
         self.by_id = {}
@@ -175,6 +189,8 @@ class Pad:
         self._lock_until = [0.0] * KEY_COUNT
         self._touch()
         self._rebuild_index()
+        if self._snake is not None and self._snake.active:
+            self._snake_exit()
         self.apply_visuals()
         now = (
             self.config.get("brightness"),
@@ -218,6 +234,28 @@ class Pad:
         if self._asleep:
             self._asleep = False
             self.apply_visuals()
+            if self._snake is not None and self._snake.active:
+                self._snake.redraw()
+
+    def _snake_exit_index(self):
+        for index in range(KEY_COUNT):
+            action = self._key_action(index)
+            if action and action.get("type") == "game_snake":
+                return index
+        return None
+
+    def _snake_enter(self):
+        if self._snake is None:
+            return
+        if self._snake.enter(self._snake_exit_index()):
+            self._oled_text = None
+
+    def _snake_exit(self):
+        if self._snake is None or not self._snake.active:
+            return
+        self._snake.exit()
+        self._oled_text = None
+        self.apply_visuals()
 
     def _sleep_timeout_s(self):
         minutes = self.config.get("sleep_minutes", 10)
@@ -304,12 +342,16 @@ class Pad:
             self.pixels.show()
             if self.status is not None:
                 self.status[0] = (0, 0, 0)
-            if self.oled_labels:
+            if self._snake is not None and self._snake.active:
+                self._snake.blank()
+            elif self.oled_labels:
                 for lab in self.oled_labels:
                     lab.text = " "
                 self._oled_text = None
             return
         self._paint_leds()
+        if self._snake is not None and self._snake.active:
+            return
         if self.oled_labels:
             rows = _oled_rows(self.active_layer().get("oled", []))
             if rows != self._oled_text:
@@ -355,6 +397,8 @@ class Pad:
             self.config["leds_on"] = not self.config.get("leds_on", True)
             self.apply_visuals()
             self._persist_visuals()
+        elif kind == "game_snake":
+            self._snake_enter()
 
     def _up(self, action):
         kind = action.get("type")
@@ -381,6 +425,16 @@ class Pad:
                     self.pressed[index] = True
                     continue
                 self._touch()
+                if self._snake is not None and self._snake.active:
+                    action = self._key_action(index)
+                    if action and action.get("type") == "game_snake":
+                        self._snake_exit()
+                    elif index == 0:
+                        self._snake.click()
+                    self.held[index] = None
+                    self._lock_until[index] = now + PRESS_LOCK_S
+                    self.pressed[index] = raw
+                    continue
                 if self._anim_mode() == "heatmap":
                     led = pins.KEY_LED_INDEX[index]
                     if led is not None:
@@ -404,8 +458,12 @@ class Pad:
         if delta != 0:
             self.last_encoder = position
             self._touch()
-            side = "cw" if delta > 0 else "ccw"
-            self._tap(self._encoder_action(side))
+            if self._snake is not None and self._snake.active:
+                # One detent can report >1; only the sign matters.
+                self._snake.turn(-1 if delta > 0 else 1)
+            else:
+                side = "cw" if delta > 0 else "ccw"
+                self._tap(self._encoder_action(side))
 
         timeout = self._sleep_timeout_s()
         if timeout and (not self._asleep) and (now - self._last_activity) >= timeout:
@@ -423,6 +481,13 @@ class Pad:
                     self._heat[i] = heat if heat > 0 else 0.0
             if mode in ANIM_LED_MODES:
                 self._paint_leds()
+
+        if (
+            self._snake is not None
+            and self._snake.active
+            and (not self._asleep)
+        ):
+            self._snake.tick(now)
 
 
 def _oled_rows(oled):

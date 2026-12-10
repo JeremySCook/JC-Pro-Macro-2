@@ -13,6 +13,7 @@ ACTION_TYPES = (
     "led_hue",
     "led_anim",
     "led_toggle",
+    "game_snake",
 )
 
 ANIM_MODES = ("solid", "breathe", "heatmap", "chase")

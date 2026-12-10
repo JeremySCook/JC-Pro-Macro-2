@@ -58,3 +58,22 @@ def save_visuals(config):
         if key in config:
             disk[key] = config[key]
     return save_config(disk)
+
+
+HIGH_PATH = "/snake_high.json"
+
+
+def load_snake_high():
+    try:
+        data = _read_json(HIGH_PATH)
+        value = data.get("high", 0)
+        if isinstance(value, int) and value >= 0:
+            return value
+    except (OSError, ValueError, AttributeError):
+        pass
+    return 0
+
+
+def save_snake_high(score):
+    with open(HIGH_PATH, "w") as handle:
+        json.dump({"high": int(score)}, handle)
