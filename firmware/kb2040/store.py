@@ -42,3 +42,19 @@ def save_config(config):
     with open(CONFIG_PATH, "w") as handle:
         json.dump(config, handle)
     return None
+
+
+VISUAL_KEYS = ("brightness", "leds_on", "led_anim")
+
+
+def save_visuals(config):
+    try:
+        disk = _read_json(CONFIG_PATH)
+        if validate_config(disk):
+            disk = config
+    except (OSError, ValueError):
+        disk = config
+    for key in VISUAL_KEYS:
+        if key in config:
+            disk[key] = config[key]
+    return save_config(disk)

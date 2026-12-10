@@ -11,8 +11,11 @@ ACTION_TYPES = (
     "mo",
     "led_brightness",
     "led_hue",
+    "led_anim",
     "led_toggle",
 )
+
+ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
 
 
 def _is_str(value):
@@ -71,6 +74,10 @@ def validate_config(config):
         sleep = config.get("sleep_minutes")
         if not isinstance(sleep, int) or sleep < 0 or sleep > 1440:
             return "sleep_minutes must be 0-1440"
+    if "led_anim" in config:
+        anim = config.get("led_anim")
+        if anim not in ANIM_MODES:
+            return "led_anim must be solid, breathe, heatmap, or chase"
     layers = config.get("layers")
     if not isinstance(layers, list) or not layers:
         return "config needs at least one layer"

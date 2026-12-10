@@ -3,6 +3,7 @@ export const DEFAULT_CONFIG = {
   brightness: 180,
   leds_on: true,
   sleep_minutes: 10,
+  led_anim: "solid",
   layers: [
     {
       id: "volume",
@@ -50,7 +51,7 @@ export const DEFAULT_CONFIG = {
       keys: [
         { type: "none" },
         { type: "led_brightness", delta: 20 },
-        { type: "led_hue" },
+        { type: "led_anim" },
         { type: "none" },
         { type: "led_brightness", delta: -20 },
         { type: "led_toggle" },

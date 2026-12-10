@@ -30,6 +30,15 @@ class SchemaTests(unittest.TestCase):
         config["layers"][0]["keys"].pop()
         self.assertEqual(validate_config(config), "layer needs 10 keys")
 
+    def test_rejects_bad_led_anim(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["led_anim"] = "rainbow"
+        self.assertEqual(
+            validate_config(config),
+            "led_anim must be solid, breathe, heatmap, or chase",
+        )
+
     def test_rejects_unknown_layer(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:
             config = json.load(handle)

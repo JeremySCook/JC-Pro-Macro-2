@@ -133,8 +133,8 @@ function labelAction(action) {
   if (action.type === "led_brightness") {
     return action.delta > 0 ? "BRI+" : "BRI-";
   }
-  if (action.type === "led_hue") {
-    return "HUE";
+  if (action.type === "led_anim" || action.type === "led_hue") {
+    return "ANIM";
   }
   if (action.type === "led_toggle") {
     return "UGLOW";
@@ -256,7 +256,7 @@ function actionEditor(action, onChange) {
   const wrap = document.createElement("div");
   const type = select(
     "type",
-    ["none", "key", "media", "df", "tg", "mo", "led_brightness", "led_hue", "led_toggle"],
+    ["none", "key", "media", "df", "tg", "mo", "led_brightness", "led_anim", "led_toggle"],
     action.type || "none"
   );
   wrap.appendChild(labeled("Type", type));
@@ -355,6 +355,22 @@ function renderEditor() {
     markDirty();
   };
   els.editor.appendChild(labeled("Sleep after (minutes, 0 = never)", sleep));
+
+  const anim = document.createElement("select");
+  for (const mode of ["solid", "breathe", "heatmap", "chase"]) {
+    const option = document.createElement("option");
+    option.value = mode;
+    option.textContent = mode;
+    if (mode === (config.led_anim || "solid")) {
+      option.selected = true;
+    }
+    anim.appendChild(option);
+  }
+  anim.onchange = () => {
+    config.led_anim = anim.value;
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Animation", anim));
 
   const name = document.createElement("input");
   name.value = layer.name;
@@ -475,6 +491,21 @@ els.connect.onclick = async () => {
       throw new Error(got.error || "get failed");
     }
     config = got.config;
+    if (!config.led_anim) {
+      config.led_anim = "solid";
+    }
+    for (const layer of config.layers) {
+      for (const action of layer.keys) {
+        if (action.type === "led_hue") {
+          action.type = "led_anim";
+        }
+      }
+      for (const side of ["ccw", "cw"]) {
+        if (layer.encoder[side].type === "led_hue") {
+          layer.encoder[side].type = "led_anim";
+        }
+      }
+    }
     layerIndex = 0;
     dirty = false;
     setStatus("Connected to " + hello.firmware + " " + hello.version);

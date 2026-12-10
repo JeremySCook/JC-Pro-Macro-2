@@ -10,13 +10,30 @@ from adafruit_hid.keyboard import Keyboard
 import hid_map
 import pins
 from schema import KEY_COUNT
+from store import save_visuals
 
 FIRMWARE_NAME = "jcpm2-kb2040"
 FIRMWARE_VERSION = "1.0.0"
 DEBOUNCE_S = 0.02
 # tg/df fire on press; bounce often looks like a second press.
 PRESS_LOCK_S = 0.08
-PRESS_LOCK_TYPES = ("df", "tg", "led_toggle", "led_hue", "led_brightness", "media")
+PRESS_LOCK_TYPES = (
+    "df",
+    "tg",
+    "led_toggle",
+    "led_hue",
+    "led_anim",
+    "led_brightness",
+    "media",
+)
+ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
+LED_TICK_S = 0.03
+BREATHE_PERIOD_S = 3.0
+HEAT_FADE_S = 1.0
+HEAT_MAX = 4.0
+HEAT_HIT = 1.0
+CHASE_STEP_S = 0.08
+ANIM_LED_MODES = ("breathe", "heatmap", "chase")
 
 
 def _clamp(value, low, high):
@@ -70,10 +87,11 @@ class Pad:
         self.default_layer = config["layers"][0]["id"]
         self.toggled = set()
         self.momentary = set()
-        self.hue_shift = 0
         self._oled_text = None
         self._asleep = False
         self._last_activity = time.monotonic()
+        self._heat = [0.0] * pins.KEY_LED_COUNT
+        self._last_led_tick = time.monotonic()
         self._rebuild_index()
         self.apply_visuals()
 
@@ -129,12 +147,25 @@ class Pad:
         self.toggled = {lid for lid in self.toggled if lid in self.by_id}
         self.momentary = {lid for lid in self.momentary if lid in self.by_id}
 
+    def _persist_visuals(self):
+        try:
+            error = save_visuals(self.config)
+            if error:
+                print("persist visuals", error)
+        except OSError as exc:
+            print("persist visuals", exc)
+
     def replace_config(self, config):
         _preflight(config)
         try:
             self.keyboard.release_all()
         except Exception:
             pass
+        prev = (
+            self.config.get("brightness"),
+            self.config.get("leds_on"),
+            self.config.get("led_anim"),
+        )
         self.config = config
         self.pressed = [False] * KEY_COUNT
         self.held = [None] * KEY_COUNT
@@ -144,6 +175,13 @@ class Pad:
         self._touch()
         self._rebuild_index()
         self.apply_visuals()
+        now = (
+            self.config.get("brightness"),
+            self.config.get("leds_on"),
+            self.config.get("led_anim"),
+        )
+        if now != prev:
+            self._persist_visuals()
 
     def active_layer(self):
         best_id = self.default_layer
@@ -186,6 +224,79 @@ class Pad:
             return 0
         return minutes * 60
 
+    def _anim_mode(self):
+        mode = self.config.get("led_anim", "solid")
+        if mode not in ANIM_MODES:
+            return "solid"
+        return mode
+
+    def _cycle_anim(self):
+        mode = self._anim_mode()
+        self.config["led_anim"] = ANIM_MODES[(ANIM_MODES.index(mode) + 1) % len(ANIM_MODES)]
+        self.apply_visuals()
+        self._persist_visuals()
+
+    def _base_colors(self):
+        layer = self.active_layer()
+        brightness = _clamp(int(self.config.get("brightness", 180)), 0, 255)
+        under = list(layer.get("underglow", [0, 0, 0]))
+        color = _scale(under, brightness)
+        under_on = self.config.get("leds_on", True)
+        under_color = color if under_on else (0, 0, 0)
+        key_colors = layer.get("key_colors")
+        keys = []
+        for i in range(pins.KEY_LED_COUNT):
+            if key_colors and i < len(key_colors) and key_colors[i]:
+                keys.append(_scale(key_colors[i], brightness))
+            else:
+                keys.append(color)
+        return color, under_color, keys
+
+    def _paint_leds(self):
+        if self._asleep:
+            return
+        color, under_color, keys = self._base_colors()
+        mode = self._anim_mode()
+        now = time.monotonic()
+        if mode == "breathe":
+            phase = (now % BREATHE_PERIOD_S) / BREATHE_PERIOD_S
+            wave = phase * 2.0 if phase < 0.5 else 2.0 - phase * 2.0
+            scale = 0.08 + 0.92 * wave
+            color = _scale(color, int(scale * 255))
+            under_color = _scale(under_color, int(scale * 255))
+            keys = [_scale(item, int(scale * 255)) for item in keys]
+        chase_pos = -1
+        chase_len = pins.PIXEL_COUNT + (1 if self.status is not None else 0)
+        if mode == "chase":
+            chase_pos = int(now / CHASE_STEP_S) % chase_len
+        for i in range(pins.PIXEL_COUNT):
+            if i in pins.UNDERGLOW_INDICES:
+                pixel = under_color
+            elif i < pins.KEY_LED_COUNT:
+                pixel = keys[i]
+            else:
+                pixel = color
+            if mode == "heatmap" and i < pins.KEY_LED_COUNT:
+                pixel = _heat_color(pixel, self._heat[i])
+            if mode == "chase":
+                if i == chase_pos:
+                    pass
+                elif i < pins.KEY_LED_COUNT:
+                    pixel = (0, 0, 0)
+                else:
+                    pixel = _scale(pixel, 18)
+            self.pixels[i] = pixel
+        self.pixels.show()
+        if self.status is not None:
+            status = under_color
+            if mode == "chase":
+                status = (
+                    under_color
+                    if chase_pos == pins.PIXEL_COUNT
+                    else _scale(under_color, 18)
+                )
+            self.status[0] = status
+
     def apply_visuals(self):
         if self._asleep:
             self.pixels.fill((0, 0, 0))
@@ -197,27 +308,9 @@ class Pad:
                     lab.text = " "
                 self._oled_text = None
             return
-        layer = self.active_layer()
-        brightness = _clamp(int(self.config.get("brightness", 180)), 0, 255)
-        under = list(layer.get("underglow", [0, 0, 0]))
-        if self.hue_shift:
-            under = _rotate_hue(under, self.hue_shift)
-        color = _scale(under, brightness)
-        under_on = self.config.get("leds_on", True)
-        under_color = color if under_on else (0, 0, 0)
-        key_colors = layer.get("key_colors")
-        for i in range(pins.PIXEL_COUNT):
-            if i in pins.UNDERGLOW_INDICES:
-                self.pixels[i] = under_color
-            elif i < pins.KEY_LED_COUNT and key_colors and key_colors[i]:
-                self.pixels[i] = _scale(key_colors[i], brightness)
-            else:
-                self.pixels[i] = color
-        self.pixels.show()
-        if self.status is not None:
-            self.status[0] = under_color
+        self._paint_leds()
         if self.oled_labels:
-            rows = _oled_rows(layer.get("oled", []))
+            rows = _oled_rows(self.active_layer().get("oled", []))
             if rows != self._oled_text:
                 for lab, line in zip(self.oled_labels, rows):
                     lab.text = (line or " ")[:21]
@@ -255,12 +348,13 @@ class Pad:
                 255,
             )
             self.apply_visuals()
-        elif kind == "led_hue":
-            self.hue_shift = (self.hue_shift + 32) % 256
-            self.apply_visuals()
+            self._persist_visuals()
+        elif kind in ("led_anim", "led_hue"):
+            self._cycle_anim()
         elif kind == "led_toggle":
             self.config["leds_on"] = not self.config.get("leds_on", True)
             self.apply_visuals()
+            self._persist_visuals()
 
     def _up(self, action):
         kind = action.get("type")
@@ -287,6 +381,12 @@ class Pad:
                     self.pressed[index] = True
                     continue
                 self._touch()
+                if self._anim_mode() == "heatmap":
+                    led = pins.KEY_LED_INDEX[index]
+                    if led is not None:
+                        heat = self._heat[led] + HEAT_HIT
+                        self._heat[led] = heat if heat < HEAT_MAX else HEAT_MAX
+                        self._paint_leds()
                 action = self._key_action(index)
                 self.held[index] = action
                 self._down(action)
@@ -312,6 +412,18 @@ class Pad:
             self._asleep = True
             self.apply_visuals()
 
+        if (not self._asleep) and (now - self._last_led_tick) >= LED_TICK_S:
+            dt = now - self._last_led_tick
+            self._last_led_tick = now
+            mode = self._anim_mode()
+            if mode == "heatmap":
+                step = dt / HEAT_FADE_S
+                for i in range(pins.KEY_LED_COUNT):
+                    heat = self._heat[i] - step
+                    self._heat[i] = heat if heat > 0 else 0.0
+            if mode in ANIM_LED_MODES:
+                self._paint_leds()
+
 
 def _oled_rows(oled):
     # QMK used 7 write_ln calls (caption, blank, caption, ...) with an 8px font.
@@ -336,12 +448,12 @@ def _preflight(config):
                 hid_map.media_code(action["code"])
 
 
-def _rotate_hue(color, shift):
-    # Cheap RGB rotation so RM_NEXT has a visible effect.
-    r, g, b = color
-    shift = shift % 3
-    if shift == 1:
-        return [b, r, g]
-    if shift == 2:
-        return [g, b, r]
-    return [r, g, b]
+def _heat_color(color, heat):
+    if heat <= 0:
+        return (0, 0, 0)
+    scale = int(255 * min(heat, HEAT_MAX))
+    return (
+        min(255, color[0] * scale // 255),
+        min(255, color[1] * scale // 255),
+        min(255, color[2] * scale // 255),
+    )

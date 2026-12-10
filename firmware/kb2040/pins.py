@@ -32,4 +32,7 @@ PIXEL_PIN = board.D5
 PIXEL_COUNT = 12
 UNDERGLOW_INDICES = (8, 9, 10, 11)
 KEY_LED_COUNT = 8
+# key index -> NeoPixel index; None = no LED (Enc, Layer)
+# Strip: 4 5 / 3 6 / 0 1 2 7  under K1 K2 / K4 K5 / K6 K7 K8 K9
+KEY_LED_INDEX = (None, 4, 5, None, 3, 6, 0, 1, 2, 7)
 STATUS_PIXEL = board.NEOPIXEL
