@@ -30,7 +30,6 @@ OLED_ADDRESS = 0x3C
 
 PIXEL_PIN = board.D5
 PIXEL_COUNT = 12
-# Physically under the PCB; kept in the chain but driven off.
 UNDERGLOW_INDICES = (8, 9, 10, 11)
 KEY_LED_COUNT = 8
 STATUS_PIXEL = board.NEOPIXEL

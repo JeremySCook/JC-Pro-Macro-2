@@ -72,6 +72,8 @@ class Pad:
         self.momentary = set()
         self.hue_shift = 0
         self._oled_text = None
+        self._asleep = False
+        self._last_activity = time.monotonic()
         self._rebuild_index()
         self.apply_visuals()
 
@@ -139,6 +141,7 @@ class Pad:
         self._raw = [False] * KEY_COUNT
         self._raw_since = [0.0] * KEY_COUNT
         self._lock_until = [0.0] * KEY_COUNT
+        self._touch()
         self._rebuild_index()
         self.apply_visuals()
 
@@ -171,28 +174,48 @@ class Pad:
             layer["encoder"][side], lambda item: item["encoder"][side]
         )
 
+    def _touch(self):
+        self._last_activity = time.monotonic()
+        if self._asleep:
+            self._asleep = False
+            self.apply_visuals()
+
+    def _sleep_timeout_s(self):
+        minutes = self.config.get("sleep_minutes", 10)
+        if not isinstance(minutes, int) or minutes <= 0:
+            return 0
+        return minutes * 60
+
     def apply_visuals(self):
+        if self._asleep:
+            self.pixels.fill((0, 0, 0))
+            self.pixels.show()
+            if self.status is not None:
+                self.status[0] = (0, 0, 0)
+            if self.oled_labels:
+                for lab in self.oled_labels:
+                    lab.text = " "
+                self._oled_text = None
+            return
         layer = self.active_layer()
-        if self.config.get("leds_on", True):
-            brightness = _clamp(int(self.config.get("brightness", 180)), 0, 255)
-            under = list(layer.get("underglow", [0, 0, 0]))
-            if self.hue_shift:
-                under = _rotate_hue(under, self.hue_shift)
-            color = _scale(under, brightness)
-            key_colors = layer.get("key_colors")
-            for i in range(pins.PIXEL_COUNT):
-                if i in pins.UNDERGLOW_INDICES:
-                    self.pixels[i] = (0, 0, 0)
-                elif i < pins.KEY_LED_COUNT and key_colors and key_colors[i]:
-                    self.pixels[i] = _scale(key_colors[i], brightness)
-                else:
-                    self.pixels[i] = color
-        else:
-            color = (0, 0, 0)
-            self.pixels.fill(color)
+        brightness = _clamp(int(self.config.get("brightness", 180)), 0, 255)
+        under = list(layer.get("underglow", [0, 0, 0]))
+        if self.hue_shift:
+            under = _rotate_hue(under, self.hue_shift)
+        color = _scale(under, brightness)
+        under_on = self.config.get("leds_on", True)
+        under_color = color if under_on else (0, 0, 0)
+        key_colors = layer.get("key_colors")
+        for i in range(pins.PIXEL_COUNT):
+            if i in pins.UNDERGLOW_INDICES:
+                self.pixels[i] = under_color
+            elif i < pins.KEY_LED_COUNT and key_colors and key_colors[i]:
+                self.pixels[i] = _scale(key_colors[i], brightness)
+            else:
+                self.pixels[i] = color
         self.pixels.show()
         if self.status is not None:
-            self.status[0] = color
+            self.status[0] = under_color
         if self.oled_labels:
             rows = _oled_rows(layer.get("oled", []))
             if rows != self._oled_text:
@@ -263,6 +286,7 @@ class Pad:
                 if now < self._lock_until[index]:
                     self.pressed[index] = True
                     continue
+                self._touch()
                 action = self._key_action(index)
                 self.held[index] = action
                 self._down(action)
@@ -279,8 +303,14 @@ class Pad:
         delta = position - self.last_encoder
         if delta != 0:
             self.last_encoder = position
+            self._touch()
             side = "cw" if delta > 0 else "ccw"
             self._tap(self._encoder_action(side))
+
+        timeout = self._sleep_timeout_s()
+        if timeout and (not self._asleep) and (now - self._last_activity) >= timeout:
+            self._asleep = True
+            self.apply_visuals()
 
 
 def _oled_rows(oled):

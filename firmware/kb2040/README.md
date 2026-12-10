@@ -20,7 +20,7 @@ Open **https://jeremyscook.github.io/JC-Pro-Macro-2/** in **Chrome or Edge** (no
 
 The board lists **two** serial ports. Use the CircuitPython **data** port, not the REPL. On macOS that is usually the **higher** number (for example `…3` rather than `…1`). If Connect times out, pick the other port.
 
-Edits apply live. **Save** writes them to the pad. **Unlock drive** is only for updating firmware files on `CIRCUITPY`.
+Edits apply live. **Save** writes them to the pad. **Sleep after (minutes)** blanks the LEDs and OLED after idle (default 10; 0 = never). **Unlock drive** is only for updating firmware files on `CIRCUITPY`.
 
 `boot.py` makes `CIRCUITPY` read-only on the computer so the firmware can save `config.json`. Unlock reboots once with a writable drive; the next reboot locks it again.
 

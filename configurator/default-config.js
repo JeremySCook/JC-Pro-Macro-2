@@ -2,6 +2,7 @@ export const DEFAULT_CONFIG = {
   version: 1,
   brightness: 180,
   leds_on: true,
+  sleep_minutes: 10,
   layers: [
     {
       id: "volume",

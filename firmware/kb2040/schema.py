@@ -67,6 +67,10 @@ def validate_config(config):
         return "brightness out of range"
     if "leds_on" in config and not isinstance(config.get("leds_on"), bool):
         return "leds_on must be boolean"
+    if "sleep_minutes" in config:
+        sleep = config.get("sleep_minutes")
+        if not isinstance(sleep, int) or sleep < 0 or sleep > 1440:
+            return "sleep_minutes must be 0-1440"
     layers = config.get("layers")
     if not isinstance(layers, list) or not layers:
         return "config needs at least one layer"

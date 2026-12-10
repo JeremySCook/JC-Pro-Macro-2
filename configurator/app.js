@@ -137,7 +137,7 @@ function labelAction(action) {
     return "HUE";
   }
   if (action.type === "led_toggle") {
-    return "LED";
+    return "UGLOW";
   }
   return action.type;
 }
@@ -343,6 +343,19 @@ function blankAction(type, previous) {
 function renderEditor() {
   const layer = currentLayer();
   els.editor.innerHTML = "";
+  const sleep = document.createElement("input");
+  sleep.type = "number";
+  sleep.min = "0";
+  sleep.max = "1440";
+  sleep.step = "1";
+  sleep.value = String(config.sleep_minutes ?? 10);
+  sleep.title = "0 disables sleep";
+  sleep.onchange = () => {
+    config.sleep_minutes = Math.max(0, Math.min(1440, parseInt(sleep.value, 10) || 0));
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Sleep after (minutes, 0 = never)", sleep));
+
   const name = document.createElement("input");
   name.value = layer.name;
   name.oninput = () => {
