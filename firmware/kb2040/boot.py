@@ -1,12 +1,14 @@
 # Configure USB and flash before code.py.
-# Default: firmware can write config.json; CIRCUITPY is read-only on the host.
+# Default: firmware can write config.json; CIRCUITPY is hidden from the host.
 # Serial command "unlock" sets NVM and reboots so the host can update code.
 
-import storage
-import usb_cdc
 import microcontroller
+import storage
+import supervisor
+import usb_cdc
 
-usb_cdc.enable(console=True, data=True)
+supervisor.disable_autoreload()
+usb_cdc.enable(console=False, data=True)
 
 UNLOCK_FLAG = 0x55
 
@@ -23,5 +25,9 @@ if unlocked:
 else:
     try:
         storage.remount("/", readonly=False)
+    except Exception:
+        pass
+    try:
+        storage.disable_usb_drive()
     except Exception:
         pass

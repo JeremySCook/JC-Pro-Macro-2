@@ -18,11 +18,11 @@ CircuitPython firmware with a live USB serial configurator. Factory layers are V
 
 Open **https://jeremyscook.github.io/JC-Pro-Macro-2/** in **Chrome or Edge** (not Safari). Plug in the KB2040 and click **Connect**.
 
-The board lists **two** serial ports. Use the CircuitPython **data** port, not the REPL. On macOS that is usually the **higher** number (for example `…3` rather than `…1`). If Connect times out, pick the other port.
+The board exposes **one** serial port. Choose that port in the configurator.
 
 Edits apply live. **Save** writes them to the pad. **Sleep after (minutes)** blanks the LEDs and OLED after idle (default 10; 0 = never). **Unlock drive** is only for updating firmware files on `CIRCUITPY`.
 
-`boot.py` makes `CIRCUITPY` read-only on the computer so the firmware can save `config.json`. Unlock reboots once with a writable drive; the next reboot locks it again.
+`boot.py` hides `CIRCUITPY` from the computer so the host does not poll the drive while the firmware saves `config.json`. Unlock reboots once with the drive visible and writable; the next reboot hides it again.
 
 ## Pins (QMK map)
 
