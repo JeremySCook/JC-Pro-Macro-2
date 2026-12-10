@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "brightness": 180,
+  "brightness": 191,
   "leds_on": true,
   "sleep_minutes": 10,
   "led_anim": "solid",

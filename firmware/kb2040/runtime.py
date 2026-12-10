@@ -34,6 +34,7 @@ HEAT_MAX = 4.0
 HEAT_HIT = 1.0
 CHASE_STEP_S = 0.08
 ANIM_LED_MODES = ("breathe", "heatmap", "chase")
+BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
 
 
 def _clamp(value, low, high):
@@ -238,7 +239,7 @@ class Pad:
 
     def _base_colors(self):
         layer = self.active_layer()
-        brightness = _clamp(int(self.config.get("brightness", 180)), 0, 255)
+        brightness = _clamp(int(self.config.get("brightness", 191)), 0, 255)
         under = list(layer.get("underglow", [0, 0, 0]))
         color = _scale(under, brightness)
         under_on = self.config.get("leds_on", True)
@@ -342,10 +343,9 @@ class Pad:
             self.momentary.add(action["layer"])
             self.apply_visuals()
         elif kind == "led_brightness":
-            self.config["brightness"] = _clamp(
-                int(self.config.get("brightness", 180)) + int(action.get("delta", 0)),
-                0,
-                255,
+            self.config["brightness"] = _step_brightness(
+                int(self.config.get("brightness", 191)),
+                int(action.get("delta", 0)),
             )
             self.apply_visuals()
             self._persist_visuals()
@@ -446,6 +446,26 @@ def _preflight(config):
                 hid_map.key_codes(action["codes"])
             elif kind == "media":
                 hid_map.media_code(action["code"])
+
+
+def _brightness_index(value):
+    best = 0
+    best_d = 256
+    for i, level in enumerate(BRIGHTNESS_LEVELS):
+        dist = abs(level - value)
+        if dist < best_d:
+            best_d = dist
+            best = i
+    return best
+
+
+def _step_brightness(value, delta):
+    index = _brightness_index(value)
+    if delta > 0:
+        index = min(len(BRIGHTNESS_LEVELS) - 1, index + 1)
+    elif delta < 0:
+        index = max(0, index - 1)
+    return BRIGHTNESS_LEVELS[index]
 
 
 def _heat_color(color, heat):

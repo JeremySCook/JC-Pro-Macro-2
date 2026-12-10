@@ -58,6 +58,8 @@ const MEDIA_NAMES = [
   "STOP",
 ];
 
+const BRIGHTNESS_LEVELS = [0, 64, 128, 191, 255];
+
 const link = new BoardLink();
 let config = structuredClone(DEFAULT_CONFIG);
 let layerIndex = 0;
@@ -371,6 +373,28 @@ function renderEditor() {
     markDirty();
   };
   els.editor.appendChild(labeled("Animation", anim));
+
+  const brightness = document.createElement("select");
+  let nearest = 0;
+  let nearestDist = 256;
+  const currentBri = config.brightness ?? 191;
+  BRIGHTNESS_LEVELS.forEach((level, index) => {
+    const dist = Math.abs(level - currentBri);
+    if (dist < nearestDist) {
+      nearestDist = dist;
+      nearest = index;
+    }
+    const option = document.createElement("option");
+    option.value = String(level);
+    option.textContent = ["0%", "25%", "50%", "75%", "100%"][index];
+    brightness.appendChild(option);
+  });
+  brightness.value = String(BRIGHTNESS_LEVELS[nearest]);
+  brightness.onchange = () => {
+    config.brightness = Number(brightness.value);
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Brightness", brightness));
 
   const name = document.createElement("input");
   name.value = layer.name;
