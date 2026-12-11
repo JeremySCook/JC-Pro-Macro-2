@@ -1,5 +1,7 @@
 # JC Pro Macro 2 firmware for Adafruit KB2040
 
+JC Pro Macro 2 available on SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad
+
 CircuitPython firmware with a live USB serial configurator. Factory layers are Volume, Volume-mod, and Final Cut.
 
 ## Install
