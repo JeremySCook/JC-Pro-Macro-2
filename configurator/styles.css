@@ -46,6 +46,19 @@ h1 {
   color: var(--muted);
 }
 
+.shop {
+  margin: 8px 0 0;
+}
+
+.shop a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.shop a:hover {
+  text-decoration: underline;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
