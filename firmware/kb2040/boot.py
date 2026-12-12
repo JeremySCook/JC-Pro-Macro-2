@@ -7,7 +7,11 @@ import storage
 import supervisor
 import usb_cdc
 
-supervisor.disable_autoreload()
+# CircuitPython 8+ replaced supervisor.disable_autoreload().
+try:
+    supervisor.runtime.autoreload = False
+except AttributeError:
+    supervisor.disable_autoreload()
 usb_cdc.enable(console=False, data=True)
 
 UNLOCK_FLAG = 0x55

@@ -72,7 +72,8 @@ class Pad:
         self._raw = [False] * KEY_COUNT
         self._raw_since = [0.0] * KEY_COUNT
         self._lock_until = [0.0] * KEY_COUNT
-        self.encoder = rotaryio.IncrementalEncoder(pins.ENCODER_A, pins.ENCODER_B)
+        # A/B are swapped: the wired quadrature direction is opposite QMK's cw/ccw.
+        self.encoder = rotaryio.IncrementalEncoder(pins.ENCODER_B, pins.ENCODER_A)
         self.last_encoder = self.encoder.position
         self.pixels = neopixel.NeoPixel(
             pins.PIXEL_PIN, pins.PIXEL_COUNT, auto_write=False, brightness=1.0
@@ -536,7 +537,8 @@ class Pad:
             self._touch()
             if self._snake is not None and self._snake.active:
                 # One detent can report >1; only the sign matters.
-                self._snake.turn(-1 if delta > 0 else 1)
+                # Positive delta is clockwise after the A/B swap.
+                self._snake.turn(1 if delta > 0 else -1)
             else:
                 side = "cw" if delta > 0 else "ccw"
                 self._tap(self._encoder_action(side))
