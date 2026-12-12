@@ -18,17 +18,19 @@ FIRMWARE_VERSION = "1.0.0"
 DEBOUNCE_S = 0.02
 CHORD_GAP_S = 0.01
 # tg/df fire on press; bounce often looks like a second press.
+# Brightness and underglow toggle are left out so a fast second press still counts.
 PRESS_LOCK_S = 0.08
 PRESS_LOCK_TYPES = (
     "df",
     "tg",
-    "led_toggle",
     "led_hue",
     "led_anim",
-    "led_brightness",
     "media",
     "game_snake",
 )
+# Write brightness and underglow after taps pause, so the flash write
+# does not swallow the next press.
+VISUAL_SAVE_DELAY_S = 0.35
 ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
 LED_TICK_S = 0.03
 BREATHE_PERIOD_S = 3.0
@@ -97,6 +99,8 @@ class Pad:
         self._oled_text = None
         self._asleep = False
         self._last_activity = time.monotonic()
+        self._visual_dirty = False
+        self._visual_save_at = 0.0
         self._heat = [0.0] * pins.KEY_LED_COUNT
         self._last_led_tick = time.monotonic()
         self._rebuild_index()
@@ -192,6 +196,16 @@ class Pad:
         except OSError as exc:
             print("persist visuals", exc)
 
+    def _schedule_visuals(self):
+        self._visual_dirty = True
+        self._visual_save_at = time.monotonic() + VISUAL_SAVE_DELAY_S
+
+    def _flush_visuals(self, now):
+        if not self._visual_dirty or now < self._visual_save_at:
+            return
+        self._visual_dirty = False
+        self._persist_visuals()
+
     def replace_config(self, config):
         _preflight(config)
         try:
@@ -221,6 +235,7 @@ class Pad:
             self.config.get("led_anim"),
         )
         if now != prev:
+            self._visual_dirty = False
             self._persist_visuals()
 
     def active_layer(self):
@@ -466,13 +481,13 @@ class Pad:
                 int(action.get("delta", 0)),
             )
             self.apply_visuals()
-            self._persist_visuals()
+            self._schedule_visuals()
         elif kind in ("led_anim", "led_hue"):
             self._cycle_anim()
         elif kind == "led_toggle":
             self.config["leds_on"] = not self.config.get("leds_on", True)
             self.apply_visuals()
-            self._persist_visuals()
+            self._schedule_visuals()
         elif kind == "game_snake":
             self._snake_enter()
 
@@ -566,6 +581,8 @@ class Pad:
             and (not self._asleep)
         ):
             self._snake.tick(now)
+
+        self._flush_visuals(now)
 
 
 def _oled_rows(oled):
