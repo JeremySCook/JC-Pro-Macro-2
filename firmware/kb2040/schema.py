@@ -40,7 +40,7 @@ def _action(value, layer_ids):
         return "unknown action type"
     if kind == "key":
         codes = value.get("codes")
-        if not isinstance(codes, list) or not codes:
+        if not isinstance(codes, list):
             return "key action needs codes"
         for code in codes:
             if not _is_str(code):

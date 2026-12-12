@@ -6,6 +6,7 @@ import rotaryio
 import usb_hid
 from adafruit_hid.consumer_control import ConsumerControl
 from adafruit_hid.keyboard import Keyboard
+from adafruit_hid.keycode import Keycode
 
 import hid_map
 import pins
@@ -15,6 +16,7 @@ from store import save_visuals
 FIRMWARE_NAME = "jcpm2-kb2040"
 FIRMWARE_VERSION = "1.0.0"
 DEBOUNCE_S = 0.02
+CHORD_GAP_S = 0.01
 # tg/df fire on press; bounce often looks like a second press.
 PRESS_LOCK_S = 0.08
 PRESS_LOCK_TYPES = (
@@ -379,6 +381,54 @@ class Pad:
                     lab.text = (line or " ")[:21]
                 self._oled_text = rows
 
+    def _chord_codes(self, names):
+        try:
+            codes = hid_map.key_codes(names)
+        except Exception:
+            return [], []
+        mods = []
+        keys = []
+        for code in codes:
+            if Keycode.modifier_bit(code):
+                mods.append(code)
+            else:
+                keys.append(code)
+        return mods, keys
+
+    def _press_chord(self, names):
+        if self.keyboard is None:
+            return
+        mods, keys = self._chord_codes(names)
+        for code in mods:
+            try:
+                self.keyboard.press(code)
+            except Exception:
+                pass
+        if mods and keys:
+            time.sleep(CHORD_GAP_S)
+        if keys:
+            try:
+                self.keyboard.press(*keys)
+            except Exception:
+                pass
+
+    def _release_chord(self, names):
+        if self.keyboard is None:
+            return
+        mods, keys = self._chord_codes(names)
+        for code in keys:
+            try:
+                self.keyboard.release(code)
+            except Exception:
+                pass
+        if mods and keys:
+            time.sleep(CHORD_GAP_S)
+        for code in mods:
+            try:
+                self.keyboard.release(code)
+            except Exception:
+                pass
+
     def _tap(self, action):
         self._down(action)
         time.sleep(0.01)
@@ -387,12 +437,7 @@ class Pad:
     def _down(self, action):
         kind = action.get("type")
         if kind == "key":
-            if self.keyboard is None:
-                return
-            try:
-                self.keyboard.press(*hid_map.key_codes(action["codes"]))
-            except Exception:
-                pass
+            self._press_chord(action.get("codes") or [])
         elif kind == "media":
             if self.cc is None:
                 return
@@ -433,12 +478,7 @@ class Pad:
     def _up(self, action):
         kind = action.get("type")
         if kind == "key":
-            if self.keyboard is None:
-                return
-            try:
-                self.keyboard.release(*hid_map.key_codes(action["codes"]))
-            except Exception:
-                pass
+            self._release_chord(action.get("codes") or [])
         elif kind == "mo":
             self.momentary.discard(action["layer"])
             self.apply_visuals()

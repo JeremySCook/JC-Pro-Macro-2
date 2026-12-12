@@ -389,7 +389,7 @@ function labeled(text, control) {
 
 function blankAction(type, previous) {
   if (type === "key") {
-    return { type, codes: previous.codes || ["A"] };
+    return { type, codes: Array.isArray(previous.codes) ? previous.codes : [] };
   }
   if (type === "media") {
     return { type, code: previous.code || "PLAY_PAUSE" };
