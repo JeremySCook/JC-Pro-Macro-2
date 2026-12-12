@@ -57,8 +57,8 @@ def _scale(color, brightness):
 class Pad:
     def __init__(self, config):
         self.config = config
-        self.keyboard = Keyboard(usb_hid.devices)
-        self.cc = ConsumerControl(usb_hid.devices)
+        self.keyboard = None
+        self.cc = None
         self.keys = []
         for pin in pins.KEY_PINS:
             switch = digitalio.DigitalInOut(pin)
@@ -98,6 +98,7 @@ class Pad:
         self._last_led_tick = time.monotonic()
         self._rebuild_index()
         self.apply_visuals()
+        self._ensure_hid()
 
     def _init_oled(self):
         try:
@@ -162,6 +163,24 @@ class Pad:
         self.toggled = {lid for lid in self.toggled if lid in self.by_id}
         self.momentary = {lid for lid in self.momentary if lid in self.by_id}
 
+    def _ensure_hid(self):
+        if self.keyboard is not None:
+            return
+        try:
+            import supervisor
+
+            if not supervisor.runtime.usb_connected:
+                return
+        except Exception:
+            pass
+        try:
+            self.keyboard = Keyboard(usb_hid.devices)
+            self.cc = ConsumerControl(usb_hid.devices)
+        except Exception as exc:
+            print("hid unavailable", exc)
+            self.keyboard = None
+            self.cc = None
+
     def _persist_visuals(self):
         try:
             error = save_visuals(self.config)
@@ -173,7 +192,8 @@ class Pad:
     def replace_config(self, config):
         _preflight(config)
         try:
-            self.keyboard.release_all()
+            if self.keyboard is not None:
+                self.keyboard.release_all()
         except Exception:
             pass
         prev = (
@@ -367,9 +387,19 @@ class Pad:
     def _down(self, action):
         kind = action.get("type")
         if kind == "key":
-            self.keyboard.press(*hid_map.key_codes(action["codes"]))
+            if self.keyboard is None:
+                return
+            try:
+                self.keyboard.press(*hid_map.key_codes(action["codes"]))
+            except Exception:
+                pass
         elif kind == "media":
-            self.cc.send(hid_map.media_code(action["code"]))
+            if self.cc is None:
+                return
+            try:
+                self.cc.send(hid_map.media_code(action["code"]))
+            except Exception:
+                pass
         elif kind == "df":
             self.default_layer = action["layer"]
             self.toggled.clear()
@@ -403,12 +433,18 @@ class Pad:
     def _up(self, action):
         kind = action.get("type")
         if kind == "key":
-            self.keyboard.release(*hid_map.key_codes(action["codes"]))
+            if self.keyboard is None:
+                return
+            try:
+                self.keyboard.release(*hid_map.key_codes(action["codes"]))
+            except Exception:
+                pass
         elif kind == "mo":
             self.momentary.discard(action["layer"])
             self.apply_visuals()
 
     def poll(self):
+        self._ensure_hid()
         now = time.monotonic()
         for index, switch in enumerate(self.keys):
             raw = not switch.value
