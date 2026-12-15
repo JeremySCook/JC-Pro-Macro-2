@@ -14,7 +14,9 @@ ACTION_TYPES = (
     "led_anim",
     "led_toggle",
     "game_snake",
+    "text",
 )
+TEXT_MAX = 128
 
 ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
 
@@ -58,6 +60,12 @@ def _action(value, layer_ids):
         delta = value.get("delta")
         if not isinstance(delta, int):
             return "led_brightness needs integer delta"
+    elif kind == "text":
+        text = value.get("text")
+        if not isinstance(text, str):
+            return "text action needs text"
+        if len(text) > TEXT_MAX:
+            return "text longer than 128"
     return None
 
 

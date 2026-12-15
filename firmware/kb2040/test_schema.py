@@ -39,6 +39,18 @@ class SchemaTests(unittest.TestCase):
             "led_anim must be solid, breathe, heatmap, or chase",
         )
 
+    def test_text_action(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["layers"][0]["keys"][0] = {"type": "text", "text": ""}
+        self.assertIsNone(validate_config(config))
+        config["layers"][0]["keys"][0] = {"type": "text", "text": "HI, there I'm Jeremy"}
+        self.assertIsNone(validate_config(config))
+        config["layers"][0]["keys"][0] = {"type": "text", "text": 5}
+        self.assertEqual(validate_config(config), "text action needs text")
+        config["layers"][0]["keys"][0] = {"type": "text", "text": "x" * 129}
+        self.assertEqual(validate_config(config), "text longer than 128")
+
     def test_rejects_unknown_layer(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:
             config = json.load(handle)

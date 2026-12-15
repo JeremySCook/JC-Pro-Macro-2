@@ -191,6 +191,13 @@ function labelAction(action) {
   if (action.type === "game_snake") {
     return "SNAKE";
   }
+  if (action.type === "text") {
+    const text = action.text || "";
+    if (!text) {
+      return "TEXT";
+    }
+    return text.length > 8 ? text.slice(0, 7) + "…" : text;
+  }
   return action.type;
 }
 
@@ -319,6 +326,7 @@ function actionEditor(action, onChange) {
       "led_anim",
       "led_toggle",
       "game_snake",
+      "text",
     ],
     action.type || "none"
   );
@@ -374,6 +382,14 @@ function actionEditor(action, onChange) {
     delta.onchange = () =>
       onChange({ type: "led_brightness", delta: Number(delta.value) });
   }
+  if (action.type === "text") {
+    const text = document.createElement("input");
+    text.value = action.text || "";
+    text.placeholder = "HI, there I'm Jeremy";
+    text.maxLength = 128;
+    wrap.appendChild(labeled("Text", text));
+    text.onchange = () => onChange({ type: "text", text: text.value.slice(0, 128) });
+  }
   return wrap;
 }
 
@@ -399,6 +415,9 @@ function blankAction(type, previous) {
   }
   if (type === "led_brightness") {
     return { type, delta: previous.delta || 20 };
+  }
+  if (type === "text") {
+    return { type, text: typeof previous.text === "string" ? previous.text : "" };
   }
   return { type };
 }

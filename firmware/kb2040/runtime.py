@@ -27,6 +27,7 @@ PRESS_LOCK_TYPES = (
     "led_anim",
     "media",
     "game_snake",
+    "text",
 )
 # Write brightness and underglow after taps pause, so the flash write
 # does not swallow the next press.
@@ -63,6 +64,7 @@ class Pad:
         self.config = config
         self.keyboard = None
         self.cc = None
+        self._us_layout = None
         self.keys = []
         for pin in pins.KEY_PINS:
             switch = digitalio.DigitalInOut(pin)
@@ -445,6 +447,73 @@ class Pad:
             except Exception:
                 pass
 
+    def _keyboard_layout(self):
+        if self.keyboard is None:
+            return None
+        if self._us_layout is not None:
+            return self._us_layout
+        try:
+            from adafruit_hid.keyboard_layout_us import KeyboardLayoutUS
+
+            self._us_layout = KeyboardLayoutUS(self.keyboard)
+        except Exception as exc:
+            print("text layout unavailable", exc)
+            return None
+        return self._us_layout
+
+    def _tap_codes(self, codes):
+        mods = []
+        keys = []
+        for code in codes:
+            if Keycode.modifier_bit(code):
+                mods.append(code)
+            else:
+                keys.append(code)
+        for code in mods:
+            try:
+                self.keyboard.press(code)
+            except Exception:
+                pass
+        if mods and keys:
+            time.sleep(CHORD_GAP_S)
+        if keys:
+            try:
+                self.keyboard.press(*keys)
+            except Exception:
+                pass
+        for code in keys:
+            try:
+                self.keyboard.release(code)
+            except Exception:
+                pass
+        if mods and keys:
+            time.sleep(CHORD_GAP_S)
+        for code in mods:
+            try:
+                self.keyboard.release(code)
+            except Exception:
+                pass
+
+    def _type_text(self, text):
+        if not text or self.keyboard is None:
+            return
+        layout = self._keyboard_layout()
+        if layout is None:
+            return
+        try:
+            self.keyboard.release_all()
+        except Exception:
+            pass
+        for char in text:
+            try:
+                codes = layout.keycodes(char)
+            except ValueError:
+                continue
+            if isinstance(codes, int):
+                self._tap_codes((codes,))
+            else:
+                self._tap_codes(codes)
+
     def _tap(self, action):
         self._down(action)
         time.sleep(0.01)
@@ -454,6 +523,8 @@ class Pad:
         kind = action.get("type")
         if kind == "key":
             self._press_chord(action.get("codes") or [])
+        elif kind == "text":
+            self._type_text(action.get("text") or "")
         elif kind == "media":
             if self.cc is None:
                 return
