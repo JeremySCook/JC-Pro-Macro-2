@@ -12,18 +12,18 @@ CircuitPython firmware with a live USB serial configurator. Factory layers are V
    release reset, release boot.
    - RPI-RP2 will appear as a drive.
    - Copy the downloaded CircuitPython UF2 onto the drive and it will reappear as a CIRCUITPY, on which you can copy  
-   files as outlined below below.
-3. From the [Adafruit CircuitPython bundle](https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases), copy into `CIRCUITPY/lib/`:
+   files as outlined below.
+2. From the [Adafruit CircuitPython bundle](https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases), copy into `CIRCUITPY/lib/`:
    - `adafruit_hid/`
    - `adafruit_displayio_ssd1306.mpy`
    - `adafruit_display_text/`
    - `neopixel.mpy`
    - `adafruit_bus_device/`
-   - `i2cdisplaybus.mpy` (CircuitPython 9+)
-4. Copy to `CIRCUITPY/`: `boot.py`, `code.py`, `pins.py`, `schema.py`, `store.py`, `runtime.py`, `protocol.py`, `hid_map.py`, `snake.py`, and `default_config.json` from this directory.
+3. Copy to `CIRCUITPY/`: `boot.py`, `code.py`, `pins.py`, `schema.py`, `store.py`, `runtime.py`, `protocol.py`, `hid_map.py`, `snake.py`, and `default_config.json` from this directory.
+4. Reboot
 
 ## Configurator
 
 Open **https://jeremyscook.github.io/JC-Pro-Macro-2/** in **Chrome or Edge** (not Safari). Plug in the KB2040 and click **Connect**.
 
-Choose a serial port in the configurator - generally the larger value port will be correct. Device updates live, save to write to the board.
+Connect to the serial port via the configurator. Device updates live, save to write to the board.
