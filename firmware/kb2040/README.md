@@ -1,14 +1,25 @@
 # JC Pro Macro 2 firmware for Adafruit KB2040
 
-JC Pro Macro 2 available on SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad
+- JC Pro Macro 2 available on SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad  
+- KB2040 available on Adafruit: https://www.adafruit.com/product/5302
 
 CircuitPython firmware with a live USB serial configurator. Factory layers are Volume, Volume-mod, and Final Cut.
 
-## Install
+## Easy Install
+
+1. Download jcpm2-kb2040.uf2 from this directory
+2. Enter UF2 mode on KB2040: plug KB2040 into computer. Hold reset button on back, hold boot button on back,  
+   release reset, release boot.
+   - RPI-RP2 will appear as a drive.
+3. Copy jcpm2-kb2040.uf2 onto RPI-RP2
+   - Reset if needed, go to configurator (outlined below) to customize your JCPM2 to your preferences.
+   
+
+## Manual Install
 
 1. Put [CircuitPython for KB2040](https://circuitpython.org/board/adafruit_kb2040/) on the board (UF2).
    - DOWNLOAD .UF2 NOW from link above
-   - To go into UF2 mode: plug KB2040 in to computer. Hold reset button on back, hold boot button on back,  
+   - To enter UF2 mode: plug KB2040 in to computer. Hold reset button on back, hold boot button on back,  
    release reset, release boot.
    - RPI-RP2 will appear as a drive.
    - Copy the downloaded CircuitPython UF2 onto the drive and it will reappear as a CIRCUITPY, on which you can copy  
