@@ -125,9 +125,17 @@ class Pad:
                 bus = I2CDisplayBus(i2c, device_address=pins.OLED_ADDRESS)
             except ImportError:
                 bus = displayio.I2CDisplay(i2c, device_address=pins.OLED_ADDRESS)
-            self.display = adafruit_displayio_ssd1306.SSD1306(
-                bus, width=128, height=64, rotation=180
-            )
+            if self.config.get("oled_type", "ssd1306") == "ch1116":
+                import adafruit_displayio_sh1106
+
+                # CH1116 RAM is 132 columns; a 128-pixel panel starts at column 2.
+                self.display = adafruit_displayio_sh1106.SH1106(
+                    bus, width=128, height=64, rotation=180, colstart=2
+                )
+            else:
+                self.display = adafruit_displayio_ssd1306.SSD1306(
+                    bus, width=128, height=64, rotation=180
+                )
             splash = displayio.Group()
             self._oled_group = splash
             self.oled_labels = []
@@ -220,6 +228,7 @@ class Pad:
             self.config.get("leds_on"),
             self.config.get("led_anim"),
         )
+        prev_oled = self.config.get("oled_type", "ssd1306")
         self.config = config
         self.pressed = [False] * KEY_COUNT
         self.held = [None] * KEY_COUNT
@@ -230,6 +239,9 @@ class Pad:
         self._rebuild_index()
         if self._snake is not None and self._snake.active:
             self._snake_exit()
+        if self.config.get("oled_type", "ssd1306") != prev_oled:
+            self._init_oled()
+            self._oled_text = None
         self.apply_visuals()
         now = (
             self.config.get("brightness"),

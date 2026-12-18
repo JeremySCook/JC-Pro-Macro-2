@@ -19,6 +19,7 @@ ACTION_TYPES = (
 TEXT_MAX = 128
 
 ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
+OLED_TYPES = ("ssd1306", "ch1116")
 
 
 def _is_str(value):
@@ -87,6 +88,8 @@ def validate_config(config):
         anim = config.get("led_anim")
         if anim not in ANIM_MODES:
             return "led_anim must be solid, breathe, heatmap, or chase"
+    if "oled_type" in config and config.get("oled_type") not in OLED_TYPES:
+        return "oled_type must be ssd1306 or ch1116"
     layers = config.get("layers")
     if not isinstance(layers, list) or not layers:
         return "config needs at least one layer"

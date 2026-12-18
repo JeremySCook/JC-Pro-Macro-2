@@ -41,6 +41,7 @@ ROOT_FILES = (
 LIB_ITEMS = (
     "adafruit_hid",
     "adafruit_displayio_ssd1306.mpy",
+    "adafruit_displayio_sh1106.mpy",
     "adafruit_display_text",
     "neopixel.mpy",
     "adafruit_bus_device",

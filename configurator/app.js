@@ -476,6 +476,20 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("Brightness", brightness));
 
+  const oledType = document.createElement("select");
+  for (const [value, text] of [["ssd1306", "SSD1306"], ["ch1116", "CH1116"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    oledType.appendChild(option);
+  }
+  oledType.value = config.oled_type === "ch1116" ? "ch1116" : "ssd1306";
+  oledType.onchange = () => {
+    config.oled_type = oledType.value;
+    markDirty();
+  };
+  els.editor.appendChild(labeled("OLED", oledType));
+
   const name = document.createElement("input");
   name.value = layer.name;
   name.oninput = () => {
@@ -597,6 +611,9 @@ els.connect.onclick = async () => {
     config = got.config;
     if (!config.led_anim) {
       config.led_anim = "solid";
+    }
+    if (config.oled_type !== "ch1116") {
+      config.oled_type = "ssd1306";
     }
     for (const layer of config.layers) {
       for (const action of layer.keys) {

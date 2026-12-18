@@ -51,6 +51,16 @@ class SchemaTests(unittest.TestCase):
         config["layers"][0]["keys"][0] = {"type": "text", "text": "x" * 129}
         self.assertEqual(validate_config(config), "text longer than 128")
 
+    def test_oled_type(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config.pop("oled_type", None)
+        self.assertIsNone(validate_config(config))
+        config["oled_type"] = "ch1116"
+        self.assertIsNone(validate_config(config))
+        config["oled_type"] = "ssd1309"
+        self.assertEqual(validate_config(config), "oled_type must be ssd1306 or ch1116")
+
     def test_rejects_unknown_layer(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:
             config = json.load(handle)

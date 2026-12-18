@@ -4,6 +4,7 @@ export const DEFAULT_CONFIG = {
   leds_on: true,
   sleep_minutes: 10,
   led_anim: "solid",
+  oled_type: "ssd1306",
   layers: [
     {
       id: "volume",

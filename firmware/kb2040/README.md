@@ -27,6 +27,7 @@ CircuitPython firmware with a live USB serial configurator. Factory layers are V
 2. From the [Adafruit CircuitPython bundle](https://github.com/adafruit/Adafruit_CircuitPython_Bundle/releases), copy into `CIRCUITPY/lib/`:
    - `adafruit_hid/`
    - `adafruit_displayio_ssd1306.mpy`
+   - `adafruit_displayio_sh1106.mpy`
    - `adafruit_display_text/`
    - `neopixel.mpy`
    - `adafruit_bus_device/`
