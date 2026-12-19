@@ -41,8 +41,7 @@ HEAT_HIT = 1.0
 CHASE_STEP_S = 0.08
 ANIM_LED_MODES = ("breathe", "heatmap", "chase")
 BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
-SLEEP_LED_DIV = 8
-SLEEP_OLED_BRIGHTNESS = 0.1
+SLEEP_LED_DIV = 4
 
 
 def _clear_ch1116_ram(i2c):
@@ -371,9 +370,16 @@ class Pad:
         except (TypeError, ValueError):
             raw = 255
         awake = _clamp(raw, 0, 255) / 255.0
-        level = min(SLEEP_OLED_BRIGHTNESS, awake) if self._asleep else awake
         try:
-            self.display.brightness = level
+            if self._asleep:
+                self.display.sleep()
+                return
+            self.display.wake()
+        except (AttributeError, OSError, RuntimeError):
+            if self._asleep:
+                return
+        try:
+            self.display.brightness = awake
         except (AttributeError, OSError, RuntimeError):
             pass
 
