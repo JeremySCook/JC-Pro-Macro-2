@@ -209,8 +209,12 @@ textarea {
 }
 
 textarea {
-  min-height: 120px;
-  resize: vertical;
+  min-height: 0;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: pre;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 .row {

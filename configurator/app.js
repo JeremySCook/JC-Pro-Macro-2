@@ -510,8 +510,14 @@ function renderEditor() {
 
   const oled = document.createElement("textarea");
   oled.value = (layer.oled || []).join("\n");
+  const fitOled = () => {
+    const lines = oled.value.split("\n").length;
+    oled.rows = Math.max(7, lines);
+  };
+  fitOled();
   oled.oninput = () => {
     layer.oled = oled.value.split("\n");
+    fitOled();
     markDirty();
   };
   els.editor.appendChild(labeled("OLED labels", oled));
