@@ -365,7 +365,13 @@ class Pad:
     def _set_oled_brightness(self):
         if self.display is None:
             return
-        level = SLEEP_OLED_BRIGHTNESS if self._asleep else 1.0
+        raw = self.config.get("oled_brightness", 255)
+        try:
+            raw = int(raw)
+        except (TypeError, ValueError):
+            raw = 255
+        awake = _clamp(raw, 0, 255) / 255.0
+        level = min(SLEEP_OLED_BRIGHTNESS, awake) if self._asleep else awake
         try:
             self.display.brightness = level
         except (AttributeError, OSError, RuntimeError):

@@ -474,7 +474,7 @@ function renderEditor() {
     config.brightness = Number(brightness.value);
     markDirty();
   };
-  els.editor.appendChild(labeled("Brightness", brightness));
+  els.editor.appendChild(labeled("LED brightness", brightness));
 
   const oledType = document.createElement("select");
   for (const [value, text] of [["ssd1306", "SSD1306"], ["ch1116", "CH1116"]]) {
@@ -489,6 +489,28 @@ function renderEditor() {
     markDirty();
   };
   els.editor.appendChild(labeled("OLED", oledType));
+
+  const oledBrightness = document.createElement("select");
+  let nearestOled = 0;
+  let nearestOledDist = 256;
+  const currentOled = config.oled_brightness ?? 255;
+  BRIGHTNESS_LEVELS.forEach((level, index) => {
+    const dist = Math.abs(level - currentOled);
+    if (dist < nearestOledDist) {
+      nearestOledDist = dist;
+      nearestOled = index;
+    }
+    const option = document.createElement("option");
+    option.value = String(level);
+    option.textContent = ["0%", "25%", "50%", "75%", "100%"][index];
+    oledBrightness.appendChild(option);
+  });
+  oledBrightness.value = String(BRIGHTNESS_LEVELS[nearestOled]);
+  oledBrightness.onchange = () => {
+    config.oled_brightness = Number(oledBrightness.value);
+    markDirty();
+  };
+  els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
   const name = document.createElement("input");
   name.value = layer.name;

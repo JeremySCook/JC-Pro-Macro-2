@@ -90,6 +90,10 @@ def validate_config(config):
             return "led_anim must be solid, breathe, heatmap, or chase"
     if "oled_type" in config and config.get("oled_type") not in OLED_TYPES:
         return "oled_type must be ssd1306 or ch1116"
+    if "oled_brightness" in config:
+        oled_brightness = config.get("oled_brightness")
+        if not isinstance(oled_brightness, int) or oled_brightness < 0 or oled_brightness > 255:
+            return "oled_brightness out of range"
     layers = config.get("layers")
     if not isinstance(layers, list) or not layers:
         return "config needs at least one layer"
