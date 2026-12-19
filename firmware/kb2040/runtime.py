@@ -128,9 +128,11 @@ class Pad:
             if self.config.get("oled_type", "ssd1306") == "ch1116":
                 import adafruit_displayio_sh1106
 
-                # CH1116 RAM is 132 columns; a 128-pixel panel starts at column 2.
+                # CH1116 RAM is 132 columns. This 128-pixel panel is wired to
+                # SEG0-SEG127, and the SH1106 init remaps segments (0xA1), so
+                # the visible window starts at column 4.
                 self.display = adafruit_displayio_sh1106.SH1106(
-                    bus, width=128, height=64, rotation=180, colstart=2
+                    bus, width=128, height=64, rotation=180, colstart=4
                 )
             else:
                 self.display = adafruit_displayio_ssd1306.SSD1306(
