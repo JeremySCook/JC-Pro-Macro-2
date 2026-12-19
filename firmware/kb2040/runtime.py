@@ -43,6 +43,23 @@ ANIM_LED_MODES = ("breathe", "heatmap", "chase")
 BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
 
 
+def _clear_ch1116_ram(i2c):
+    # Paint every RAM column. The glass can show a column that a 128-wide
+    # refresh never writes, and that column keeps its power-on noise.
+    blank = bytes([0x40]) + bytes(132)
+    while not i2c.try_lock():
+        pass
+    try:
+        for page in range(8):
+            i2c.writeto(
+                pins.OLED_ADDRESS,
+                bytes((0x80, 0xB0 | page, 0x80, 0x00, 0x80, 0x10)),
+            )
+            i2c.writeto(pins.OLED_ADDRESS, blank)
+    finally:
+        i2c.unlock()
+
+
 def _clamp(value, low, high):
     if value < low:
         return low
@@ -128,12 +145,12 @@ class Pad:
             if self.config.get("oled_type", "ssd1306") == "ch1116":
                 import adafruit_displayio_sh1106
 
-                # CH1116 RAM is 132 columns. This 128-pixel panel is wired to
-                # SEG0-SEG127, and the SH1106 init remaps segments (0xA1), so
-                # the visible window starts at column 4.
+                # CH1116 RAM is 132 columns. This 1.54 inch panel shows
+                # columns 0-127, so the 128-pixel window starts at column 0.
                 self.display = adafruit_displayio_sh1106.SH1106(
-                    bus, width=128, height=64, rotation=180, colstart=4
+                    bus, width=128, height=64, rotation=180, colstart=0
                 )
+                _clear_ch1116_ram(i2c)
             else:
                 self.display = adafruit_displayio_ssd1306.SSD1306(
                     bus, width=128, height=64, rotation=180
