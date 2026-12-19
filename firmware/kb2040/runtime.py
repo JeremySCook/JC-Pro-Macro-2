@@ -41,6 +41,8 @@ HEAT_HIT = 1.0
 CHASE_STEP_S = 0.08
 ANIM_LED_MODES = ("breathe", "heatmap", "chase")
 BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
+SLEEP_LED_DIV = 8
+SLEEP_OLED_BRIGHTNESS = 0.1
 
 
 def _clear_ch1116_ram(i2c):
@@ -305,8 +307,6 @@ class Pad:
         if self._asleep:
             self._asleep = False
             self.apply_visuals()
-            if self._snake is not None and self._snake.active:
-                self._snake.redraw()
 
     def _snake_exit_index(self):
         for index in range(KEY_COUNT):
@@ -362,9 +362,16 @@ class Pad:
                 keys.append(color)
         return color, under_color, keys
 
-    def _paint_leds(self):
-        if self._asleep:
+    def _set_oled_brightness(self):
+        if self.display is None:
             return
+        level = SLEEP_OLED_BRIGHTNESS if self._asleep else 1.0
+        try:
+            self.display.brightness = level
+        except (AttributeError, OSError, RuntimeError):
+            pass
+
+    def _paint_leds(self):
         color, under_color, keys = self._base_colors()
         mode = self._anim_mode()
         now = time.monotonic()
@@ -395,6 +402,12 @@ class Pad:
                     pixel = (0, 0, 0)
                 else:
                     pixel = _scale(pixel, 18)
+            if self._asleep:
+                pixel = (
+                    pixel[0] // SLEEP_LED_DIV,
+                    pixel[1] // SLEEP_LED_DIV,
+                    pixel[2] // SLEEP_LED_DIV,
+                )
             self.pixels[i] = pixel
         self.pixels.show()
         if self.status is not None:
@@ -405,22 +418,17 @@ class Pad:
                     if chase_pos == pins.PIXEL_COUNT
                     else _scale(under_color, 18)
                 )
+            if self._asleep:
+                status = (
+                    status[0] // SLEEP_LED_DIV,
+                    status[1] // SLEEP_LED_DIV,
+                    status[2] // SLEEP_LED_DIV,
+                )
             self.status[0] = status
 
     def apply_visuals(self):
-        if self._asleep:
-            self.pixels.fill((0, 0, 0))
-            self.pixels.show()
-            if self.status is not None:
-                self.status[0] = (0, 0, 0)
-            if self._snake is not None and self._snake.active:
-                self._snake.blank()
-            elif self.oled_labels:
-                for lab in self.oled_labels:
-                    lab.text = " "
-                self._oled_text = None
-            return
         self._paint_leds()
+        self._set_oled_brightness()
         if self._snake is not None and self._snake.active:
             return
         if self.oled_labels:
@@ -665,7 +673,7 @@ class Pad:
             self._asleep = True
             self.apply_visuals()
 
-        if (not self._asleep) and (now - self._last_led_tick) >= LED_TICK_S:
+        if (now - self._last_led_tick) >= LED_TICK_S:
             dt = now - self._last_led_tick
             self._last_led_tick = now
             mode = self._anim_mode()
@@ -677,11 +685,7 @@ class Pad:
             if mode in ANIM_LED_MODES:
                 self._paint_leds()
 
-        if (
-            self._snake is not None
-            and self._snake.active
-            and (not self._asleep)
-        ):
+        if self._snake is not None and self._snake.active:
             self._snake.tick(now)
 
         self._flush_visuals(now)
