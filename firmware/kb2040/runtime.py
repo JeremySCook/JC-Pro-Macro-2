@@ -514,6 +514,27 @@ class Pad:
             return None
         return self._us_layout
 
+    def _run_sequence(self, steps):
+        if self.keyboard is None:
+            return
+        pending_delay = None
+        started = False
+        for step in steps:
+            if "delay_ms" in step:
+                pending_delay = step.get("delay_ms")
+                continue
+            if started:
+                wait_ms = 10 if pending_delay is None else pending_delay
+                if wait_ms:
+                    time.sleep(wait_ms / 1000.0)
+            pending_delay = None
+            try:
+                codes = hid_map.key_codes(step.get("codes") or [])
+            except Exception:
+                codes = ()
+            self._tap_codes(codes)
+            started = True
+
     def _tap_codes(self, codes):
         mods = []
         keys = []
@@ -575,7 +596,10 @@ class Pad:
     def _down(self, action):
         kind = action.get("type")
         if kind == "key":
-            self._press_chord(action.get("codes") or [])
+            if action.get("steps"):
+                self._run_sequence(action.get("steps") or [])
+            else:
+                self._press_chord(action.get("codes") or [])
         elif kind == "text":
             self._type_text(action.get("text") or "")
         elif kind == "media":
@@ -617,7 +641,7 @@ class Pad:
 
     def _up(self, action):
         kind = action.get("type")
-        if kind == "key":
+        if kind == "key" and not action.get("steps"):
             self._release_chord(action.get("codes") or [])
         elif kind == "mo":
             self.momentary.discard(action["layer"])
@@ -660,7 +684,10 @@ class Pad:
                 action = self._key_action(index)
                 self.held[index] = action
                 self._down(action)
-                if action and action.get("type") in PRESS_LOCK_TYPES:
+                if action and (
+                    action.get("type") in PRESS_LOCK_TYPES
+                    or (action.get("type") == "key" and action.get("steps"))
+                ):
                     self._lock_until[index] = now + PRESS_LOCK_S
             else:
                 action = self.held[index]
@@ -723,7 +750,12 @@ def _preflight(config):
         for action in actions:
             kind = action.get("type")
             if kind == "key":
-                hid_map.key_codes(action["codes"])
+                if action.get("steps"):
+                    for step in action["steps"]:
+                        if "codes" in step:
+                            hid_map.key_codes(step["codes"])
+                else:
+                    hid_map.key_codes(action["codes"])
             elif kind == "media":
                 hid_map.media_code(action["code"])
 

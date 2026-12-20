@@ -71,6 +71,33 @@ class SchemaTests(unittest.TestCase):
         config["oled_brightness"] = 256
         self.assertEqual(validate_config(config), "oled_brightness out of range")
 
+    def test_key_sequence(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["layers"][0]["keys"][0] = {
+            "type": "key",
+            "steps": [
+                {"codes": ["LEFT_GUI", "C"]},
+                {"delay_ms": 20},
+                {"codes": ["LEFT_GUI", "V"]},
+            ],
+        }
+        self.assertIsNone(validate_config(config))
+        config["layers"][0]["keys"][0] = {
+            "type": "key",
+            "steps": [{"codes": ["A"]} for _ in range(17)],
+        }
+        self.assertEqual(validate_config(config), "key sequence longer than 16")
+        config["layers"][0]["keys"][0] = {
+            "type": "key",
+            "steps": [
+                {"codes": ["A"]},
+                {"delay_ms": 1001},
+                {"codes": ["B"]},
+            ],
+        }
+        self.assertEqual(validate_config(config), "delay_ms out of range")
+
     def test_rejects_unknown_layer(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:
             config = json.load(handle)

@@ -160,12 +160,60 @@ function shortName(name) {
   return SHORT[name] || name;
 }
 
+function formatKeyAction(action) {
+  if (action.steps) {
+    return action.steps
+      .map((step) =>
+        step.delay_ms != null
+          ? String(step.delay_ms)
+          : (step.codes || []).join("+")
+      )
+      .join(",");
+  }
+  return (action.codes || []).join("+");
+}
+
+function parseKeyField(text) {
+  const steps = [];
+  for (const part of text.split(",")) {
+    const token = part.trim();
+    if (!token) {
+      continue;
+    }
+    if (/^\d+$/.test(token)) {
+      steps.push({ delay_ms: Number(token) });
+    } else {
+      steps.push({
+        codes: token
+          .split("+")
+          .map((code) => code.trim())
+          .filter(Boolean),
+      });
+    }
+  }
+  const chords = steps.filter((step) => step.codes);
+  if (chords.length <= 1 && steps.every((step) => step.codes)) {
+    return { type: "key", codes: chords[0] ? chords[0].codes : [] };
+  }
+  return { type: "key", steps };
+}
+
 function labelAction(action) {
   if (!action || action.type === "none") {
     return "—";
   }
   if (action.type === "key") {
-    return (action.codes || []).map(shortName).join("+");
+    if (!action.steps) {
+      return (action.codes || []).map(shortName).join("+");
+    }
+    const text = action.steps
+      .map((step) =>
+        step.delay_ms != null
+          ? String(step.delay_ms)
+          : (step.codes || []).map(shortName).join("+")
+      )
+      .join(",");
+    return text.length > 8 ? text.slice(0, 7) + "…" : text;
   }
   if (action.type === "media") {
     return shortName(action.code);
@@ -335,9 +383,9 @@ function actionEditor(action, onChange) {
 
   if (action.type === "key") {
     const codes = document.createElement("input");
-    codes.value = (action.codes || []).join("+");
-    codes.placeholder = "LEFT_GUI+C";
-    wrap.appendChild(labeled("Keycodes (plus-separated)", codes));
+    codes.value = formatKeyAction(action);
+    codes.placeholder = "LEFT_GUI+C,20,LEFT_GUI+V";
+    wrap.appendChild(labeled("Keycodes (+ chord, comma sequence)", codes));
     const hint = document.createElement("select");
     hint.appendChild(new Option("Insert keycode…", ""));
     KEY_NAMES.forEach((name) => hint.appendChild(new Option(name, name)));
@@ -345,21 +393,17 @@ function actionEditor(action, onChange) {
       if (!hint.value) {
         return;
       }
-      const next = [...(action.codes || [])];
-      if (!next.includes(hint.value)) {
-        next.push(hint.value);
+      const current = codes.value.trim();
+      if (!current || current.endsWith(",") || current.endsWith("+")) {
+        codes.value = current + hint.value;
+      } else {
+        codes.value = current + "+" + hint.value;
       }
-      onChange({ type: "key", codes: next });
+      codes.onchange();
     };
     wrap.appendChild(labeled("Add", hint));
     codes.onchange = () => {
-      onChange({
-        type: "key",
-        codes: codes.value
-          .split("+")
-          .map((part) => part.trim())
-          .filter(Boolean),
-      });
+      onChange(parseKeyField(codes.value));
     };
   }
   if (action.type === "media") {
@@ -405,6 +449,9 @@ function labeled(text, control) {
 
 function blankAction(type, previous) {
   if (type === "key") {
+    if (Array.isArray(previous.steps)) {
+      return { type, steps: previous.steps };
+    }
     return { type, codes: Array.isArray(previous.codes) ? previous.codes : [] };
   }
   if (type === "media") {

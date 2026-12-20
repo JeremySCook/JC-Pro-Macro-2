@@ -17,6 +17,8 @@ ACTION_TYPES = (
     "text",
 )
 TEXT_MAX = 128
+KEY_STEP_MAX = 16
+DELAY_MS_MAX = 1000
 
 ANIM_MODES = ("solid", "breathe", "heatmap", "chase")
 OLED_TYPES = ("ssd1306", "ch1116")
@@ -35,6 +37,47 @@ def _color(value):
     return True
 
 
+def _key_codes(codes):
+    if not isinstance(codes, list) or not codes:
+        return "key step needs codes"
+    for code in codes:
+        if not _is_str(code):
+            return "keycode must be a string"
+    return None
+
+
+def _key_steps(steps):
+    if not isinstance(steps, list):
+        return "key steps must be a list"
+    key_steps = 0
+    previous_delay = True
+    for step in steps:
+        if not isinstance(step, dict):
+            return "key step must be an object"
+        if "delay_ms" in step:
+            if "codes" in step:
+                return "key step must be codes or delay"
+            delay = step.get("delay_ms")
+            if not isinstance(delay, int) or delay < 0 or delay > DELAY_MS_MAX:
+                return "delay_ms out of range"
+            if previous_delay:
+                return "delay_ms must sit between key steps"
+            previous_delay = True
+            continue
+        err = _key_codes(step.get("codes"))
+        if err:
+            return err
+        key_steps += 1
+        previous_delay = False
+    if key_steps < 2:
+        return "key sequence needs at least two steps"
+    if previous_delay:
+        return "delay_ms must sit between key steps"
+    if key_steps > KEY_STEP_MAX:
+        return "key sequence longer than 16"
+    return None
+
+
 def _action(value, layer_ids):
     if not isinstance(value, dict):
         return "action is not an object"
@@ -42,6 +85,10 @@ def _action(value, layer_ids):
     if kind not in ACTION_TYPES:
         return "unknown action type"
     if kind == "key":
+        if "steps" in value:
+            if "codes" in value:
+                return "key action needs codes or steps"
+            return _key_steps(value.get("steps"))
         codes = value.get("codes")
         if not isinstance(codes, list):
             return "key action needs codes"
