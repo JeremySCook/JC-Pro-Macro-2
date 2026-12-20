@@ -1,5 +1,6 @@
 import { DEFAULT_CONFIG, KEY_SLOTS } from "./default-config.js";
 import { BoardLink } from "./protocol.js";
+import { validateConfig } from "./schema.js";
 
 // Keep in sync with firmware/kb2040/hid_map.py
 const KEY_NAMES = [
@@ -119,6 +120,9 @@ const els = {
   connect: document.getElementById("connect"),
   save: document.getElementById("save"),
   unlock: document.getElementById("unlock"),
+  exportLayout: document.getElementById("export-layout"),
+  importLayout: document.getElementById("import-layout"),
+  importFile: document.getElementById("import-file"),
   tabs: document.getElementById("tabs"),
   pad: document.getElementById("pad"),
   editor: document.getElementById("editor"),
@@ -683,25 +687,7 @@ els.connect.onclick = async () => {
     if (!got.ok || !got.config) {
       throw new Error(got.error || "get failed");
     }
-    config = got.config;
-    if (!config.led_anim) {
-      config.led_anim = "solid";
-    }
-    if (config.oled_type !== "ch1116") {
-      config.oled_type = "ssd1306";
-    }
-    for (const layer of config.layers) {
-      for (const action of layer.keys) {
-        if (action.type === "led_hue") {
-          action.type = "led_anim";
-        }
-      }
-      for (const side of ["ccw", "cw"]) {
-        if (layer.encoder[side].type === "led_hue") {
-          layer.encoder[side].type = "led_anim";
-        }
-      }
-    }
+    config = normalizeConfig(got.config);
     layerIndex = 0;
     dirty = false;
     setStatus("Connected to " + hello.firmware + " " + hello.version);
@@ -741,6 +727,82 @@ els.unlock.onclick = async () => {
   } catch (error) {
     setStatus(error.message);
   }
+};
+
+function knownSets() {
+  return {
+    keys: new Set(KEY_NAMES),
+    media: new Set(MEDIA_NAMES),
+  };
+}
+
+function normalizeConfig(next) {
+  if (!next.led_anim) {
+    next.led_anim = "solid";
+  }
+  if (next.oled_type !== "ch1116") {
+    next.oled_type = "ssd1306";
+  }
+  for (const layer of next.layers) {
+    const actions = [...layer.keys, layer.encoder.ccw, layer.encoder.cw];
+    for (const action of actions) {
+      if (action.type === "led_hue") {
+        action.type = "led_anim";
+      }
+    }
+  }
+  return next;
+}
+
+els.exportLayout.onclick = () => {
+  const blob = new Blob([JSON.stringify(config, null, 2) + "\n"], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "jcpm2-layout.json";
+  link.click();
+  URL.revokeObjectURL(url);
+  setStatus("Exported layout");
+};
+
+els.importLayout.onclick = () => {
+  els.importFile.value = "";
+  els.importFile.click();
+};
+
+els.importFile.onchange = () => {
+  const file = els.importFile.files && els.importFile.files[0];
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(reader.result));
+    } catch {
+      setStatus("Import is not JSON");
+      return;
+    }
+    const { keys, media } = knownSets();
+    const error = validateConfig(parsed, keys, media);
+    if (error) {
+      setStatus("Import rejected: " + error);
+      return;
+    }
+    config = normalizeConfig(parsed);
+    layerIndex = 0;
+    selected = { kind: "key", index: 0 };
+    markDirty();
+    render();
+    if (!link.connected) {
+      setStatus("Imported layout");
+    }
+  };
+  reader.onerror = () => setStatus("Could not read the layout file");
+  reader.readAsText(file);
 };
 
 els.addLayer.onclick = () => {
