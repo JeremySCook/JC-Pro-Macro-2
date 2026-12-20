@@ -370,17 +370,19 @@ class Pad:
         except (TypeError, ValueError):
             raw = 255
         awake = _clamp(raw, 0, 255) / 255.0
+        # SH1106 sleep()/wake() pass an empty list to I2CDisplayBus.send,
+        # which CircuitPython rejects. Send display off/on with a bytes buffer.
         try:
             if self._asleep:
-                self.display.sleep()
+                self.display.bus.send(0xAE, b"")
                 return
-            self.display.wake()
-        except (AttributeError, OSError, RuntimeError):
+            self.display.bus.send(0xAF, b"")
+        except (AttributeError, OSError, RuntimeError, TypeError):
             if self._asleep:
                 return
         try:
             self.display.brightness = awake
-        except (AttributeError, OSError, RuntimeError):
+        except (AttributeError, OSError, RuntimeError, TypeError):
             pass
 
     def _paint_leds(self):
