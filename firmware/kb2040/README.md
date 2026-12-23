@@ -38,6 +38,6 @@ CircuitPython firmware with a live USB serial configurator. Factory layers are V
 
 ## Configurator
 
-Open **https://jeremyscook.github.io/JC-Pro-Macro-2/** in **Chrome or Edge** (not Safari). Plug in the KB2040 and click **Connect**.
+Open **http://www.jcpm2.com/** in **Chrome or Edge** (not Safari). Plug in the KB2040 and click **Connect**.
 
 Connect to the serial port via the configurator. Device updates live, save to write to the board.
