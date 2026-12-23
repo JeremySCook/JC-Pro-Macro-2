@@ -274,8 +274,6 @@ class Pad:
             self._init_oled()
             self._oled_text = None
         self.apply_visuals()
-        if self._splash is not None and self._splash.active:
-            self._splash.set_captions(self._caption_rows())
         now = (
             self.config.get("brightness"),
             self.config.get("leds_on"),
@@ -316,8 +314,15 @@ class Pad:
 
     def _touch(self):
         self._last_activity = time.monotonic()
+        woke = False
+        if self._splash is not None and self._splash.active:
+            self._splash.finish()
+            self._oled_text = None
+            woke = True
         if self._asleep:
             self._asleep = False
+            woke = True
+        if woke:
             self.apply_visuals()
 
     def _snake_exit_index(self):
@@ -464,7 +469,7 @@ class Pad:
         if self.config.get("oled_splash", True) is False:
             return
         try:
-            self._splash.start(self._caption_rows())
+            self._splash.start()
         except Exception as exc:
             print("splash failed", exc)
             self._splash.finish()
@@ -475,7 +480,6 @@ class Pad:
         if self._snake is not None and self._snake.active:
             return
         if self._splash is not None and self._splash.active:
-            self._splash.set_captions(self._caption_rows())
             return
         if self.oled_labels:
             rows = self._caption_rows()
