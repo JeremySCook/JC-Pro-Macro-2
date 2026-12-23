@@ -10,7 +10,7 @@ New version available soon via SmallRun: https://smallrun.net/shop/jc-devices/jc
 
 ## Current hardware: Adafruit KB2040
 
-The current revision uses an [Adafruit KB2040](https://www.adafruit.com/product/5302) (RP2040) for HID functionality.
+The new JCPM2 uses an [Adafruit KB2040](https://www.adafruit.com/product/5302) (RP2040) for enhanced HID functionality.
 
 - Firmware: [`firmware/kb2040`](firmware/kb2040)
 - Live configurator (Chrome or Edge): https://jeremyscook.github.io/JC-Pro-Macro-2/
@@ -22,7 +22,7 @@ Install and usage notes are in the [KB2040 firmware README](firmware/kb2040/READ
 
 The original revision used an ATmega32U4 Pro Micro. Arduino and QMK firmware, the original manuals, mechanical drawings, and 3D-printed accessories are in [`legacy/`](legacy/).
 
-Those mechanical and accessory files were designed for the original board. The KB2040 revision may change the board, so fit is not guaranteed.
+The mechanical and accessory files were designed for the original board and OLED. The KB2040 revision will have some differences from the original, so fit is not guaranteed.
 
 # Intro Video (YouTube):
 
