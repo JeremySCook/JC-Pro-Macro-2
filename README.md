@@ -6,9 +6,9 @@ JC Pro Macro 2 is a macro keyboard based around the KB2040 RP2040 development bo
 
 New version available soon via SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad
 
-![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/JCPM2.jpg)
+![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/jcpm2007.png)
 
-## Current hardware: Adafruit KB2040
+## New hardware: Adafruit KB2040 + enhanced main board
 
 The new JCPM2 uses an [Adafruit KB2040](https://www.adafruit.com/product/5302) (RP2040) for enhanced HID functionality.
 
