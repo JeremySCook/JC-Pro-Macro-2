@@ -2,9 +2,9 @@
 
 # JC-Pro-Macro-2 Rotary Macro Keypad with GPIO Breakouts
 
-JC Pro Macro 2 is a macro keyboard with rotary input and GPIO breakouts.
+JC Pro Macro 2 is a macro keyboard based around the KB2040 RP2040 development board
 
-Available now on SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad
+New version available soon via SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad
 
 ![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/JCPM2.jpg)
 
