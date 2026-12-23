@@ -24,7 +24,7 @@ The original revision used an ATmega32U4 Pro Micro. Arduino and QMK firmware, th
 
 The mechanical and accessory files were designed for the original board and OLED. The KB2040 revision will have some differences from the original, so fit is not guaranteed.
 
-# Intro Video (YouTube):
+# Original Intro Video (YouTube):
 
 [![Watch the video](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/thumbnail1.jpg)](https://www.youtube.com/watch?v=Pz0toa3XK4c)
 
