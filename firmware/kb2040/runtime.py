@@ -113,6 +113,7 @@ class Pad:
         self._oled_group = None
         self._snake = None
         self._splash = None
+        self._splash_done = False
         self._init_oled()
         self.default_layer = config["layers"][0]["id"]
         self.toggled = set()
@@ -125,8 +126,8 @@ class Pad:
         self._heat = [0.0] * pins.KEY_LED_COUNT
         self._last_led_tick = time.monotonic()
         self._rebuild_index()
-        self.apply_visuals()
         self._start_splash()
+        self.apply_visuals()
         self._ensure_hid()
 
     def _init_oled(self):
@@ -173,10 +174,6 @@ class Pad:
                 splash.append(lab)
                 self.oled_labels.append(lab)
             try:
-                self.display.root_group = splash
-            except AttributeError:
-                self.display.show(splash)
-            try:
                 from snake import SnakeGame
 
                 self._snake = SnakeGame()
@@ -192,6 +189,26 @@ class Pad:
             except Exception as splash_exc:
                 print("splash unavailable", splash_exc)
                 self._splash = None
+            # Show the splash group first so the layout captions never flash.
+            if (
+                self._splash is not None
+                and not self._splash_done
+                and self.config.get("oled_splash", True) is not False
+            ):
+                try:
+                    self._splash.start()
+                except Exception as splash_exc:
+                    print("splash failed", splash_exc)
+                    self._splash = None
+                    try:
+                        self.display.root_group = splash
+                    except AttributeError:
+                        self.display.show(splash)
+            else:
+                try:
+                    self.display.root_group = splash
+                except AttributeError:
+                    self.display.show(splash)
         except Exception as exc:
             print("oled unavailable", exc)
             self.display = None
@@ -317,6 +334,7 @@ class Pad:
         woke = False
         if self._splash is not None and self._splash.active:
             self._splash.finish()
+            self._splash_done = True
             self._oled_text = None
             woke = True
         if self._asleep:
@@ -337,6 +355,7 @@ class Pad:
             return
         if self._splash is not None and self._splash.active:
             self._splash.finish()
+            self._splash_done = True
         if self._snake.enter(self._snake_exit_index()):
             self._oled_text = None
 
@@ -464,15 +483,19 @@ class Pad:
         return _oled_rows(self.active_layer().get("oled", []))
 
     def _start_splash(self):
-        if self._splash is None or self.display is None:
+        if self._splash is None or self.display is None or self._splash_done:
+            return
+        if self._splash.active:
             return
         if self.config.get("oled_splash", True) is False:
+            self._splash_done = True
             return
         try:
             self._splash.start()
         except Exception as exc:
             print("splash failed", exc)
             self._splash.finish()
+            self._splash_done = True
 
     def apply_visuals(self):
         self._paint_leds()
@@ -766,6 +789,7 @@ class Pad:
             self._snake.tick(now)
         elif self._splash is not None and self._splash.active:
             if self._splash.tick(now):
+                self._splash_done = True
                 self._oled_text = None
                 self.apply_visuals()
 
