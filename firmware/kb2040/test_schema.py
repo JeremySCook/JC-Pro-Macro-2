@@ -61,6 +61,16 @@ class SchemaTests(unittest.TestCase):
         config["oled_type"] = "ssd1309"
         self.assertEqual(validate_config(config), "oled_type must be ssd1306 or ch1116")
 
+    def test_oled_splash(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config.pop("oled_splash", None)
+        self.assertIsNone(validate_config(config))
+        config["oled_splash"] = False
+        self.assertIsNone(validate_config(config))
+        config["oled_splash"] = "yes"
+        self.assertEqual(validate_config(config), "oled_splash must be boolean")
+
     def test_oled_brightness(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:
             config = json.load(handle)

@@ -183,6 +183,9 @@ export function validateConfig(config, knownKeys, knownMedia) {
       return "oled_brightness out of range";
     }
   }
+  if ("oled_splash" in config && typeof config.oled_splash !== "boolean") {
+    return "oled_splash must be boolean";
+  }
   const layers = config.layers;
   if (!Array.isArray(layers) || layers.length === 0) {
     return "config needs at least one layer";

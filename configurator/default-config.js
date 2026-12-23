@@ -6,6 +6,7 @@ export const DEFAULT_CONFIG = {
   led_anim: "solid",
   oled_type: "ssd1306",
   oled_brightness: 255,
+  oled_splash: true,
   layers: [
     {
       id: "volume",

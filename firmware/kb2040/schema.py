@@ -141,6 +141,8 @@ def validate_config(config):
         oled_brightness = config.get("oled_brightness")
         if not isinstance(oled_brightness, int) or oled_brightness < 0 or oled_brightness > 255:
             return "oled_brightness out of range"
+    if "oled_splash" in config and not isinstance(config.get("oled_splash"), bool):
+        return "oled_splash must be boolean"
     layers = config.get("layers")
     if not isinstance(layers, list) or not layers:
         return "config needs at least one layer"

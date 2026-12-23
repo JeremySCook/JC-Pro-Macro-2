@@ -36,6 +36,7 @@ ROOT_FILES = (
     "protocol.py",
     "hid_map.py",
     "snake.py",
+    "splash.py",
     "default_config.json",
 )
 LIB_ITEMS = (

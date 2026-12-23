@@ -563,6 +563,15 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
+  const splash = document.createElement("input");
+  splash.type = "checkbox";
+  splash.checked = config.oled_splash !== false;
+  splash.onchange = () => {
+    config.oled_splash = splash.checked;
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Show splash", splash));
+
   const name = document.createElement("input");
   name.value = layer.name;
   name.oninput = () => {
