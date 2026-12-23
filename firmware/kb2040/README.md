@@ -7,7 +7,9 @@ This is the firmware for the current KB2040 hardware revision. Original Pro Micr
 
 CircuitPython firmware with a live USB serial configurator. Factory layers are Volume, Volume-mod, and Final Cut.
 
-## Easy Install
+[![Easy Install video using original JCPM2 hardware with KB2040](https://img.youtube.com/vi/eiL_Fa8SixQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=eiL_Fa8SixQ)
+
+## KB2040 Easy Install - VIDEO👆👆
 
 1. Download jcpm2-kb2040.uf2 from this directory
 2. Enter UF2 mode on KB2040: plug KB2040 into computer. Hold reset button on back, hold boot button on back,  
