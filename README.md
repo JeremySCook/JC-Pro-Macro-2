@@ -1,8 +1,8 @@
 [![Tech Adjacent](https://img.shields.io/badge/Tech%20Adjacent%20With%20Jeremy%20Cook-[Substack]-blue?style=flat-square&logo=substack)](https://techadjacent.substack.com/)
 
-# JC-Pro-Macro-2 Rotary Macro Keypad with GPIO Breakouts
+# JC-Pro-Macro-2 Rotary Macro Keypad With Encoder
 
-JC Pro Macro 2 is a macro keyboard based around the KB2040 RP2040 development board
+JC Pro Macro 2 is a macro keyboard based around the KB2040 RP2040 development board + a prominent encoder knob
 
 [New KB2040 version available soon on SmallRun]([firmware/kb2040](https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad))
 
