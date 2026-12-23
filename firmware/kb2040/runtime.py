@@ -44,10 +44,19 @@ BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
 SLEEP_LED_DIV = 4
 
 
-def _clear_ch1116_ram(i2c):
-    # Paint every RAM column. The glass can show a column that a 128-wide
-    # refresh never writes, and that column keeps its power-on noise.
-    blank = bytes([0x40]) + bytes(132)
+def _oled_command(i2c, command):
+    while not i2c.try_lock():
+        pass
+    try:
+        i2c.writeto(pins.OLED_ADDRESS, bytes((0x00, command)))
+    finally:
+        i2c.unlock()
+
+
+def _clear_oled_ram(i2c, columns):
+    # Paint every RAM column before the panel is shown. Power-on RAM is noise,
+    # and the CH1116 glass can show columns a 128-wide refresh never writes.
+    blank = bytes([0x40]) + bytes(columns)
     while not i2c.try_lock():
         pass
     try:
@@ -59,6 +68,10 @@ def _clear_ch1116_ram(i2c):
             i2c.writeto(pins.OLED_ADDRESS, blank)
     finally:
         i2c.unlock()
+
+
+def _clear_ch1116_ram(i2c):
+    _clear_oled_ram(i2c, 132)
 
 
 def _clamp(value, low, high):
@@ -146,7 +159,15 @@ class Pad:
                 bus = I2CDisplayBus(i2c, device_address=pins.OLED_ADDRESS)
             except ImportError:
                 bus = displayio.I2CDisplay(i2c, device_address=pins.OLED_ADDRESS)
-            if self.config.get("oled_type", "ssd1306") == "ch1116":
+            ch1116 = self.config.get("oled_type", "ssd1306") == "ch1116"
+            # Driver init ends with DISPLAY_ON, which flashes power-on RAM.
+            # Blank the panel and leave it off until the first real frame.
+            try:
+                _oled_command(i2c, 0xAE)
+                _clear_oled_ram(i2c, 132 if ch1116 else 128)
+            except OSError:
+                pass
+            if ch1116:
                 import adafruit_displayio_sh1106
 
                 # CH1116 RAM is 132 columns. This 1.54 inch panel shows
@@ -159,6 +180,10 @@ class Pad:
                 self.display = adafruit_displayio_ssd1306.SSD1306(
                     bus, width=128, height=64, rotation=180
                 )
+            try:
+                self.display.bus.send(0xAE, b"")
+            except (AttributeError, OSError, RuntimeError, TypeError):
+                pass
             splash = displayio.Group()
             self._oled_group = splash
             self.oled_labels = []
