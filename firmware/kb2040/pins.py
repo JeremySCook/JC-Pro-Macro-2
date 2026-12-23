@@ -4,7 +4,7 @@
 
 import board
 
-# LAYOUT order (10 keys), matching code/QMK/jcpm2/keyboard.json
+# LAYOUT order (10 keys), matching legacy/code/QMK/jcpm2/keyboard.json
 # Row 0: encoder click, (gap), k1, k2
 # Row 1: layer, (gap), k4, k5
 # Row 2: k6, k7, k8, k9

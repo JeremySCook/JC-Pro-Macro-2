@@ -2,20 +2,30 @@
 
 # JC-Pro-Macro-2 Rotary Macro Keypad with GPIO Breakouts
 
-JC Pro Macro 2 macro keyboard and rotary input, with GPIO breakouts. Uses an ATmega32u4 Pro Micro dev board for HID functionality.
+JC Pro Macro 2 is a macro keyboard with rotary input and GPIO breakouts.
 
 Available now on SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad
 
-![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/JCPM2.jpg)
+![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/JCPM2.jpg)
 
-Manual: https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/documentation
+## Current hardware: Adafruit KB2040
 
-KB2040 live configurator (Chrome or Edge): https://jeremyscook.github.io/JC-Pro-Macro-2/
+The current revision uses an [Adafruit KB2040](https://www.adafruit.com/product/5302) (RP2040) for HID functionality.
 
-Firmware: [`firmware/kb2040`](firmware/kb2040) — source for the page: [`configurator`](configurator)  
+- Firmware: [`firmware/kb2040`](firmware/kb2040)
+- Live configurator (Chrome or Edge): https://jeremyscook.github.io/JC-Pro-Macro-2/
+- Configurator source: [`configurator`](configurator)
+
+Install and usage notes are in the [KB2040 firmware README](firmware/kb2040/README.md).
+
+## Previous hardware: ATmega32U4 Pro Micro
+
+The original revision used an ATmega32U4 Pro Micro. Arduino and QMK firmware, the original manuals, mechanical drawings, and 3D-printed accessories are in [`legacy/`](legacy/).
+
+Those mechanical and accessory files were designed for the original board. The KB2040 revision may change the board, so fit is not guaranteed.
 
 # Intro Video (YouTube):
 
-[![Watch the video](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/thumbnail1.jpg)](https://www.youtube.com/watch?v=Pz0toa3XK4c)
+[![Watch the video](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/thumbnail1.jpg)](https://www.youtube.com/watch?v=Pz0toa3XK4c)
 
 [![Tech Adjacent](https://img.shields.io/badge/Tech%20Adjacent%20With%20Jeremy%20Cook-[Substack]-blue?style=flat-square&logo=substack)](https://techadjacent.substack.com/)

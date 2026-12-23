@@ -1,5 +1,7 @@
 # JC Pro Macro 2 firmware for Adafruit KB2040
 
+This is the firmware for the current KB2040 hardware revision. Original Pro Micro code and documentation are in [`legacy/`](../../legacy/).
+
 - JC Pro Macro 2 available on SmallRun: https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad  
 - KB2040 available on Adafruit: https://www.adafruit.com/product/5302
 

@@ -6,11 +6,11 @@ these steps should make it a bit easier.
 ## Step 0 ##
 
 The JC Pro macro can be assembled with little more than a soldering iron or screwdriver. That being said, I've developed
-several 3D-printable jigs to help in the process, [available here](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/3DP-accessories)
+several 3D-printable jigs to help in the process, [available here](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/legacy/3DP-accessories)
 
 ## Step 1 Pro Micro Assembly/Text ##
 
-Remove the Pro Micro board from its packaging, plug in to computer and program per [main use manual](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/README.md).  
+Remove the Pro Micro board from its packaging, plug in to computer and program per [main use manual](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/README.md).  
 If done at the beginning, this ensures that your Pro Micro board is working correctly before any potential issues with  
 overall assembly. Once successful, solder legs on. It can be helpful to use a breadboard as a jig, or use the 3D-printable  
 jig found in the printing directory.

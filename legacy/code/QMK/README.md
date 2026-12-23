@@ -1,7 +1,7 @@
 [![Tech Adjacent](https://img.shields.io/badge/Tech%20Adjacent%20With%20Jeremy%20Cook-[Substack]-blue?style=flat-square&logo=substack)](https://techadjacent.substack.com/)
 
 New experimental macro pad firmware [based on QMK](https://qmk.fm/) - Using this firmware should make it
-much easier to modify the keymap and customiza things to your liking. [See setup](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/code/QMK/setup)
+much easier to modify the keymap and customiza things to your liking. [See setup](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/legacy/code/QMK/setup)
 for more info on getting this firmware working.
 
 See the setup folder for instructions on how to install and modify this firmware.

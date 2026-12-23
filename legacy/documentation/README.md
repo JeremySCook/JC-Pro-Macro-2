@@ -1,6 +1,8 @@
 # JCPM 2 User Manual #
 
-![IMAGE 1](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/IMAGE%201.jpg)
+This manual is for the original ATmega32U4 Pro Micro revision. Current KB2040 firmware and the live configurator are in the [main README](../../README.md).
+
+![IMAGE 1](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/IMAGE%201.jpg)
 
 If you’re viewing this page, you’ve likely either purchased, or are interested in a JC Pro Macro 2 mechanical shortcut keypad  
 (funded ![on Kickstarter](https://www.tindie.com/products/jeremycook/jc-pro-macro-2-rotarygpio-macro-keyboard-kit/), available soon ![on Tindie](https://www.tindie.com/products/jeremycook/jc-pro-macro-2-rotarygpio-macro-keyboard-kit/)). While it comes with several useful functions:
@@ -20,7 +22,7 @@ will help you get started.
 
 ## Videos ##
 
-[![Watch the video](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/thumbnailx.png)](https://www.youtube.com/playlist?list=PLHdAqwjxcGeRL2wQRV785VI08VL_sdoh7)
+[![Watch the video](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/thumbnailx.png)](https://www.youtube.com/playlist?list=PLHdAqwjxcGeRL2wQRV785VI08VL_sdoh7)
 
 ## Basic Operation ##
 
@@ -44,7 +46,7 @@ Once the Arduino IDE is installed, you’ll need to add a few libraries (support
 directly see, but are used in the program). To do so, navigate to Tools > Manage Libraries, then search for and  
 install the following:
 
-![IMAGE 2](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/IMAGE%202.png)
+![IMAGE 2](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/IMAGE%202.png)
 
     • Encoder (Paul Stoffregen): https://www.pjrc.com/teensy/td_libs_Encoder.html 
     • HID-Project (NicoHood): https://github.com/NicoHood/HID 
@@ -52,7 +54,7 @@ install the following:
     • Adafruit SSD1306 (Adafruit): https://github.com/adafruit/Adafruit_SSD1306 
     • Adafruit NeoPixel (Adafruit): https://github.com/adafruit/Adafruit_NeoPixel
 
-![IMAGE 3](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/IMAGE%203.png)
+![IMAGE 3](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/IMAGE%203.png)
 
 Note that several libraries may come up when you search for “Encoder,” “HID-Project,” etc., and you’ll want to  
 match up what you’re installing with the author (i.e. Paul Stoffregen). If in doubt, click on the more info link  
@@ -63,14 +65,14 @@ please let me know so that I can update this document.
 
 **Open Program and Transfer**
 
-![IMAGE 4](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/IMAGE%204.png)
+![IMAGE 4](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/IMAGE%204.png)
 
-Download the ![JCPM2 program from GitHub](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/code), which is a .ino file, or copy/paste it into the Arduino main window.  
+Download the ![JCPM2 program from GitHub](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/legacy/code), which is a .ino file, or copy/paste it into the Arduino main window.  
 Select Tools > Board: > Arduino AVR Boards > Arduino Leonardo, then select Tools > Port and the board that says  
 Leonardo. If you’re not sure if you have the right port, unplug the JCPM2 and see what disappears when you try to  
 select the port again.
 
-![IMAGE 4A](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/IMAGE%204A.jpg)
+![IMAGE 4A](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/IMAGE%204A.jpg)
 
 Click the arrow/upload button in the top-left of the Arduino IDE, then hit the reset button directly below  
 the encoder knob on the device itself right when the Arduino IDE says uploading, or immediately before. ![Timing](https://twitter.com/JeremySCook/status/1488512927321792515)
@@ -129,16 +131,16 @@ chime in on Discord: https://discord.gg/7DkuTrq8
 
 ## Hardware/Ergonomics ##
 
-![dims](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/dims.png)
+![dims](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/dims.png)
 
 As for which button does what, the above image shows the switch labeling arrangement (as well as dimensions if you'd like  
 to design hardware around it.
 
 Working with FCPX, I’ve found that keeping your three most used keys on the bottom-left and keeping your index, middle, 
 and ring fingers there as a sort of home position works really well. As far as ergonomics, you may wish to have your wrist  
-at a slight angle, and I put a 3D-printable base ![up here](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/3DP-accessories) that puts it at 3 degrees.
+at a slight angle, and I put a 3D-printable base ![up here](https://github.com/JeremySCook/JC-Pro-Macro-2/tree/main/legacy/3DP-accessories) that puts it at 3 degrees.
 
-![IMAGE 5A](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/images/IMAGE%205A.png)
+![IMAGE 5A](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/legacy/documentation/images/IMAGE%205A.png)
 
 The devide is capable of controlling a small PC fan. A 12V PWM PC fan will work, but is underpowered and tends to be slow. I  
 suggest instead using a 5V PWM fan, such as ![this one by Noctua](https://amzn.to/33s0bPB) (Amazon Affiliate). It’s fairly expensive, and is colored  
