@@ -646,6 +646,7 @@ function renderEditor() {
   els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
   const splash = document.createElement("textarea");
+  splash.className = "splash-oled";
   splash.value = splashLines(config).join("\n");
   const fitSplash = () => {
     const lines = splash.value.split("\n").length;
