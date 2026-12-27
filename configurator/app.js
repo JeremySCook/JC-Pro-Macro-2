@@ -476,6 +476,88 @@ function blankAction(type, previous) {
 function renderEditor() {
   const layer = currentLayer();
   els.editor.innerHTML = "";
+
+  const name = document.createElement("input");
+  name.value = layer.name;
+  name.oninput = () => {
+    layer.name = name.value;
+    renderTabs();
+    markDirty();
+  };
+  els.editor.appendChild(labeled("Layer name", name));
+
+  const color = document.createElement("input");
+  color.type = "color";
+  color.value = rgbToHex(layer.underglow);
+  color.oninput = () => {
+    layer.underglow = hexToRgb(color.value);
+    markDirty();
+  };
+  els.editor.appendChild(labeled("LED color", color));
+
+  const oled = document.createElement("textarea");
+  oled.value = (layer.oled || []).join("\n");
+  const fitOled = () => {
+    const lines = oled.value.split("\n").length;
+    oled.rows = Math.max(7, lines);
+  };
+  fitOled();
+  oled.oninput = () => {
+    layer.oled = oled.value.split("\n");
+    fitOled();
+    markDirty();
+  };
+  els.editor.appendChild(labeled("OLED labels", oled));
+
+  if (selected.kind === "key") {
+    const heading = document.createElement("h3");
+    heading.textContent = "Key " + selected.index;
+    els.editor.appendChild(heading);
+    els.editor.appendChild(
+      actionEditor(layer.keys[selected.index], (next) => {
+        layer.keys[selected.index] = next;
+        markDirty();
+        renderPad();
+        renderEditor();
+      })
+    );
+  } else {
+    const heading = document.createElement("h3");
+    heading.textContent = "Encoder";
+    els.editor.appendChild(heading);
+    els.editor.appendChild(document.createTextNode("Counter-clockwise"));
+    els.editor.appendChild(
+      actionEditor(layer.encoder.ccw, (next) => {
+        layer.encoder.ccw = next;
+        markDirty();
+        renderPad();
+        renderEditor();
+      })
+    );
+    els.editor.appendChild(document.createTextNode("Clockwise"));
+    els.editor.appendChild(
+      actionEditor(layer.encoder.cw, (next) => {
+        layer.encoder.cw = next;
+        markDirty();
+        renderPad();
+        renderEditor();
+      })
+    );
+  }
+
+  const remove = document.createElement("button");
+  remove.textContent = "Remove this layer";
+  remove.disabled = config.layers.length < 2;
+  remove.onclick = () => {
+    const removed = config.layers[layerIndex].id;
+    config.layers.splice(layerIndex, 1);
+    layerIndex = Math.max(0, layerIndex - 1);
+    retargetLayers(removed, config.layers[0].id);
+    markDirty();
+    render();
+  };
+  els.editor.appendChild(remove);
+
   const sleep = document.createElement("input");
   sleep.type = "number";
   sleep.min = "0";
@@ -576,87 +658,6 @@ function renderEditor() {
     markDirty();
   };
   els.editor.appendChild(labeled("OLED splash", splash));
-
-  const name = document.createElement("input");
-  name.value = layer.name;
-  name.oninput = () => {
-    layer.name = name.value;
-    renderTabs();
-    markDirty();
-  };
-  els.editor.appendChild(labeled("Layer name", name));
-
-  const color = document.createElement("input");
-  color.type = "color";
-  color.value = rgbToHex(layer.underglow);
-  color.oninput = () => {
-    layer.underglow = hexToRgb(color.value);
-    markDirty();
-  };
-  els.editor.appendChild(labeled("LED color", color));
-
-  const oled = document.createElement("textarea");
-  oled.value = (layer.oled || []).join("\n");
-  const fitOled = () => {
-    const lines = oled.value.split("\n").length;
-    oled.rows = Math.max(7, lines);
-  };
-  fitOled();
-  oled.oninput = () => {
-    layer.oled = oled.value.split("\n");
-    fitOled();
-    markDirty();
-  };
-  els.editor.appendChild(labeled("OLED labels", oled));
-
-  if (selected.kind === "key") {
-    const heading = document.createElement("h3");
-    heading.textContent = "Key " + selected.index;
-    els.editor.appendChild(heading);
-    els.editor.appendChild(
-      actionEditor(layer.keys[selected.index], (next) => {
-        layer.keys[selected.index] = next;
-        markDirty();
-        renderPad();
-        renderEditor();
-      })
-    );
-  } else {
-    const heading = document.createElement("h3");
-    heading.textContent = "Encoder";
-    els.editor.appendChild(heading);
-    els.editor.appendChild(document.createTextNode("Counter-clockwise"));
-    els.editor.appendChild(
-      actionEditor(layer.encoder.ccw, (next) => {
-        layer.encoder.ccw = next;
-        markDirty();
-        renderPad();
-        renderEditor();
-      })
-    );
-    els.editor.appendChild(document.createTextNode("Clockwise"));
-    els.editor.appendChild(
-      actionEditor(layer.encoder.cw, (next) => {
-        layer.encoder.cw = next;
-        markDirty();
-        renderPad();
-        renderEditor();
-      })
-    );
-  }
-
-  const remove = document.createElement("button");
-  remove.textContent = "Remove this layer";
-  remove.disabled = config.layers.length < 2;
-  remove.onclick = () => {
-    const removed = config.layers[layerIndex].id;
-    config.layers.splice(layerIndex, 1);
-    layerIndex = Math.max(0, layerIndex - 1);
-    retargetLayers(removed, config.layers[0].id);
-    markDirty();
-    render();
-  };
-  els.editor.appendChild(remove);
 }
 
 function retargetLayers(removed, fallback) {
