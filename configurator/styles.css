@@ -100,7 +100,7 @@ button:disabled {
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) 340px;
+  grid-template-columns: minmax(320px, 1fr) 286px;
   gap: 20px;
 }
 
@@ -109,6 +109,11 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 16px;
+}
+
+#editor {
+  width: 286px;
+  max-width: 100%;
 }
 
 .tabs {
