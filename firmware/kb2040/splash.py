@@ -3,7 +3,12 @@
 import time
 
 SPLASH_S = 2.0
-DEFAULT_SPLASH = ("CONFIGURE", "", "JCPM2.COM", "", "", "", "")
+WIDTH = 128
+HEIGHT = 64
+LINE = 16
+FONT_WIDTH = 6
+FONT_HEIGHT = 12
+DEFAULT_SPLASH = ("CONFIGURE VIA", "", "JCPM2.COM", "", "", "", "")
 
 
 def splash_lines(config):
@@ -24,6 +29,29 @@ def splash_rows(lines):
             rows.append("")
         rows = rows[:4]
     return rows
+
+
+def _place_rows(rows):
+    texts = []
+    first = None
+    last = None
+    for index, line in enumerate(rows):
+        text = line[:21] if isinstance(line, str) else ""
+        texts.append(text)
+        if text.strip():
+            if first is None:
+                first = index
+            last = index
+    block = (last - first) * LINE + FONT_HEIGHT
+    origin = max(0, (HEIGHT - block) // 2)
+    placed = []
+    for index, text in enumerate(texts):
+        shown = text if text.strip() else " "
+        width = len(text.strip()) * FONT_WIDTH
+        x = max(0, (WIDTH - width) // 2)
+        y = origin + (index - first) * LINE
+        placed.append((shown, x, y))
+    return placed
 
 
 def splash_blank(lines):
@@ -66,9 +94,15 @@ class Splash:
         if self.display is None or self._group is None or splash_blank(lines):
             return False
         rows = splash_rows(lines)
-        for lab, line in zip(self._labels, rows):
-            text = line if isinstance(line, str) else ""
-            lab.text = (text or " ")[:21]
+        placed = _place_rows(rows)
+        for lab, (text, x, y) in zip(self._labels, placed):
+            lab.text = text
+            try:
+                lab.anchor_point = (0.0, 0.0)
+                lab.anchored_position = (x, y)
+            except (AttributeError, TypeError):
+                lab.x = x
+                lab.y = 6 + y
         self._started = time.monotonic()
         self.active = True
         self._show(self._group)

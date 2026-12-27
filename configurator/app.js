@@ -750,7 +750,7 @@ function knownSets() {
   };
 }
 
-const DEFAULT_SPLASH = ["CONFIGURE", "", "JCPM2.COM", "", "", "", ""];
+const DEFAULT_SPLASH = ["CONFIGURE VIA", "", "JCPM2.COM", "", "", "", ""];
 
 function splashLines(next) {
   const raw = next.oled_splash;

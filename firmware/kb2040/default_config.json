@@ -7,7 +7,7 @@
   "oled_type": "ssd1306",
   "oled_brightness": 255,
   "oled_splash": [
-    "CONFIGURE",
+    "CONFIGURE VIA",
     "",
     "JCPM2.COM",
     "",
