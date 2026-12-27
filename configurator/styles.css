@@ -217,6 +217,12 @@ textarea {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
+textarea.oled-text {
+  align-self: flex-start;
+  width: calc(21ch + 18px);
+  max-width: 100%;
+}
+
 .row {
   display: flex;
   gap: 8px;

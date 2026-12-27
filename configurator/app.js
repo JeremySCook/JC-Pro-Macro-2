@@ -496,6 +496,8 @@ function renderEditor() {
   els.editor.appendChild(labeled("LED color", color));
 
   const oled = document.createElement("textarea");
+  oled.className = "oled-text";
+  oled.cols = 21;
   oled.value = (layer.oled || []).join("\n");
   const fitOled = () => {
     const lines = oled.value.split("\n").length;
@@ -646,6 +648,8 @@ function renderEditor() {
   els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
   const splash = document.createElement("textarea");
+  splash.className = "oled-text";
+  splash.cols = 21;
   splash.value = splashLines(config).join("\n");
   const fitSplash = () => {
     const lines = splash.value.split("\n").length;
