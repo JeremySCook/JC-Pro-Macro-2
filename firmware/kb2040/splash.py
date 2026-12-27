@@ -1,14 +1,22 @@
 # Boot splash: pad OLED lines for two seconds. Blank lines skip the splash.
+# Drawn like the layer captions: seven stored lines, four visible rows.
 
 import time
 
 SPLASH_S = 2.0
-WIDTH = 128
-HEIGHT = 64
-LINE = 16
-FONT_WIDTH = 6
-FONT_HEIGHT = 12
-DEFAULT_SPLASH = ("CONFIGURE VIA", "", "JCPM2.COM", "", "", "", "")
+DEFAULT_SPLASH = (
+    "",
+    "",
+    "    CONFIGURE VIA",
+    "",
+    "      JCPM2.COM",
+    "",
+    "",
+)
+_FACTORY_TEXTS = (
+    ("CONFIGURE VIA", "JCPM2.COM"),
+    ("CONFIGURE", "JCPM2.COM"),
+)
 
 
 def splash_lines(config):
@@ -16,7 +24,7 @@ def splash_lines(config):
     if raw is False:
         return []
     if isinstance(raw, list):
-        return raw
+        return _factory_or_lines(raw)
     return list(DEFAULT_SPLASH)
 
 
@@ -31,34 +39,21 @@ def splash_rows(lines):
     return rows
 
 
-def _place_rows(rows):
-    texts = []
-    first = None
-    last = None
-    for index, line in enumerate(rows):
-        text = line[:21] if isinstance(line, str) else ""
-        texts.append(text)
-        if text.strip():
-            if first is None:
-                first = index
-            last = index
-    block = (last - first) * LINE + FONT_HEIGHT
-    origin = max(0, (HEIGHT - block) // 2)
-    placed = []
-    for index, text in enumerate(texts):
-        shown = text if text.strip() else " "
-        width = len(text.strip()) * FONT_WIDTH
-        x = max(0, (WIDTH - width) // 2)
-        y = origin + (index - first) * LINE
-        placed.append((shown, x, y))
-    return placed
-
-
 def splash_blank(lines):
     for line in splash_rows(lines or []):
         if isinstance(line, str) and line.strip():
             return False
     return True
+
+
+def _factory_or_lines(lines):
+    visible = []
+    for line in splash_rows(lines):
+        if isinstance(line, str) and line.strip():
+            visible.append(line.strip())
+    if tuple(visible) in _FACTORY_TEXTS:
+        return list(DEFAULT_SPLASH)
+    return lines
 
 
 class Splash:
@@ -94,15 +89,15 @@ class Splash:
         if self.display is None or self._group is None or splash_blank(lines):
             return False
         rows = splash_rows(lines)
-        placed = _place_rows(rows)
-        for lab, (text, x, y) in zip(self._labels, placed):
-            lab.text = text
+        for row, (lab, line) in enumerate(zip(self._labels, rows)):
+            text = line if isinstance(line, str) else ""
+            lab.text = (text or " ")[:21]
             try:
                 lab.anchor_point = (0.0, 0.0)
-                lab.anchored_position = (x, y)
+                lab.anchored_position = (0, row * 16)
             except (AttributeError, TypeError):
-                lab.x = x
-                lab.y = 6 + y
+                lab.x = 0
+                lab.y = 6 + row * 16
         self._started = time.monotonic()
         self.active = True
         self._show(self._group)

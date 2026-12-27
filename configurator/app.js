@@ -646,7 +646,6 @@ function renderEditor() {
   els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
   const splash = document.createElement("textarea");
-  splash.className = "splash-oled";
   splash.value = splashLines(config).join("\n");
   const fitSplash = () => {
     const lines = splash.value.split("\n").length;
@@ -752,7 +751,16 @@ function knownSets() {
   };
 }
 
-const DEFAULT_SPLASH = ["CONFIGURE VIA", "", "JCPM2.COM", "", "", "", ""];
+const DEFAULT_SPLASH = ["", "", "    CONFIGURE VIA", "", "      JCPM2.COM", "", ""];
+const FACTORY_SPLASH_TEXTS = ["CONFIGURE VIA\nJCPM2.COM", "CONFIGURE\nJCPM2.COM"];
+
+function splashVisibleText(lines) {
+  const rows = lines.length >= 7 ? [lines[0], lines[2], lines[4], lines[6]] : lines;
+  return rows
+    .map((line) => (typeof line === "string" ? line.trim() : ""))
+    .filter(Boolean)
+    .join("\n");
+}
 
 function splashLines(next) {
   const raw = next.oled_splash;
@@ -760,7 +768,11 @@ function splashLines(next) {
     return ["", "", "", "", "", "", ""];
   }
   if (Array.isArray(raw)) {
-    return raw.map((line) => (typeof line === "string" ? line : ""));
+    const lines = raw.map((line) => (typeof line === "string" ? line : ""));
+    if (FACTORY_SPLASH_TEXTS.includes(splashVisibleText(lines))) {
+      return DEFAULT_SPLASH.slice();
+    }
+    return lines;
   }
   return DEFAULT_SPLASH.slice();
 }
