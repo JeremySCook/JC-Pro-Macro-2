@@ -123,8 +123,8 @@ button:disabled {
 }
 
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
   gap: 6px;
   margin-bottom: 12px;
 }
