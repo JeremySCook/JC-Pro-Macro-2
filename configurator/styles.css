@@ -190,8 +190,18 @@ button:disabled {
 .field {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   margin-bottom: 10px;
+}
+
+.field > input:not([type="color"]),
+.field > select {
+  width: 252px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .field label {
