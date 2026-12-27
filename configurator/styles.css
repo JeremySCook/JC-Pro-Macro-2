@@ -100,8 +100,9 @@ button:disabled {
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) 286px;
+  grid-template-columns: max-content 286px;
   gap: 20px;
+  justify-content: start;
 }
 
 .panel {
@@ -113,6 +114,11 @@ button:disabled {
 
 #editor {
   width: 286px;
+  max-width: 100%;
+}
+
+.grid > .panel:first-child {
+  width: max-content;
   max-width: 100%;
 }
 
