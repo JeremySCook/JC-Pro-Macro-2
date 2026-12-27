@@ -183,8 +183,18 @@ export function validateConfig(config, knownKeys, knownMedia) {
       return "oled_brightness out of range";
     }
   }
-  if ("oled_splash" in config && typeof config.oled_splash !== "boolean") {
-    return "oled_splash must be boolean";
+  if ("oled_splash" in config) {
+    const splash = config.oled_splash;
+    if (typeof splash !== "boolean") {
+      if (!Array.isArray(splash)) {
+        return "oled_splash must be a list of strings";
+      }
+      for (const line of splash) {
+        if (typeof line !== "string") {
+          return "oled_splash line must be a string";
+        }
+      }
+    }
   }
   const layers = config.layers;
   if (!Array.isArray(layers) || layers.length === 0) {

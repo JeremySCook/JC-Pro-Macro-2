@@ -68,8 +68,12 @@ class SchemaTests(unittest.TestCase):
         self.assertIsNone(validate_config(config))
         config["oled_splash"] = False
         self.assertIsNone(validate_config(config))
+        config["oled_splash"] = ["CONFIGURE", "", "JCPM2.COM"]
+        self.assertIsNone(validate_config(config))
         config["oled_splash"] = "yes"
-        self.assertEqual(validate_config(config), "oled_splash must be boolean")
+        self.assertEqual(validate_config(config), "oled_splash must be a list of strings")
+        config["oled_splash"] = ["CONFIGURE", 2]
+        self.assertEqual(validate_config(config), "oled_splash line must be a string")
 
     def test_oled_brightness(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:

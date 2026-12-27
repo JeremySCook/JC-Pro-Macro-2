@@ -563,14 +563,19 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
-  const splash = document.createElement("input");
-  splash.type = "checkbox";
-  splash.checked = config.oled_splash !== false;
-  splash.onchange = () => {
-    config.oled_splash = splash.checked;
+  const splash = document.createElement("textarea");
+  splash.value = splashLines(config).join("\n");
+  const fitSplash = () => {
+    const lines = splash.value.split("\n").length;
+    splash.rows = Math.max(7, lines);
+  };
+  fitSplash();
+  splash.oninput = () => {
+    config.oled_splash = splash.value.split("\n");
+    fitSplash();
     markDirty();
   };
-  els.editor.appendChild(labeled("Show splash", splash));
+  els.editor.appendChild(labeled("OLED splash", splash));
 
   const name = document.createElement("input");
   name.value = layer.name;
@@ -745,6 +750,19 @@ function knownSets() {
   };
 }
 
+const DEFAULT_SPLASH = ["CONFIGURE", "", "JCPM2.COM", "", "", "", ""];
+
+function splashLines(next) {
+  const raw = next.oled_splash;
+  if (raw === false) {
+    return ["", "", "", "", "", "", ""];
+  }
+  if (Array.isArray(raw)) {
+    return raw.map((line) => (typeof line === "string" ? line : ""));
+  }
+  return DEFAULT_SPLASH.slice();
+}
+
 function normalizeConfig(next) {
   if (!next.led_anim) {
     next.led_anim = "solid";
@@ -752,6 +770,7 @@ function normalizeConfig(next) {
   if (next.oled_type !== "ch1116") {
     next.oled_type = "ssd1306";
   }
+  next.oled_splash = splashLines(next);
   for (const layer of next.layers) {
     const actions = [...layer.keys, layer.encoder.ccw, layer.encoder.cw];
     for (const action of actions) {

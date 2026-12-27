@@ -1,10 +1,36 @@
-# Boot splash: plain CONFIGURE / JCPM2.COM for two seconds.
+# Boot splash: pad OLED lines for two seconds. Blank lines skip the splash.
 
 import time
 
 SPLASH_S = 2.0
-SPLASH_LINES = ("CONFIGURE", "JCPM2.COM")
-FONT_WIDTH = 6
+DEFAULT_SPLASH = ("CONFIGURE", "", "JCPM2.COM", "", "", "", "")
+
+
+def splash_lines(config):
+    raw = config.get("oled_splash", None)
+    if raw is False:
+        return []
+    if isinstance(raw, list):
+        return raw
+    return list(DEFAULT_SPLASH)
+
+
+def splash_rows(lines):
+    if len(lines) >= 7:
+        rows = [lines[0], lines[2], lines[4], lines[6]]
+    else:
+        rows = [line for line in lines if line != ""]
+        while len(rows) < 4:
+            rows.append("")
+        rows = rows[:4]
+    return rows
+
+
+def splash_blank(lines):
+    for line in splash_rows(lines or []):
+        if isinstance(line, str) and line.strip():
+            return False
+    return True
 
 
 class Splash:
@@ -13,6 +39,7 @@ class Splash:
         self.display = None
         self._captions = None
         self._group = None
+        self._labels = []
         self._started = 0.0
 
     def setup(self, display, captions, font):
@@ -22,22 +49,26 @@ class Splash:
         self.display = display
         self._captions = captions
         group = displayio.Group()
-        for row, text in enumerate(SPLASH_LINES):
-            lab = label.Label(font, text=text, color=0xFFFFFF)
-            x = max(0, (128 - len(text) * FONT_WIDTH) // 2)
-            y = 16 + row * 16
+        self._labels = []
+        for row in range(4):
+            lab = label.Label(font, text=" ", color=0xFFFFFF)
             try:
                 lab.anchor_point = (0.0, 0.0)
-                lab.anchored_position = (x, y)
+                lab.anchored_position = (0, row * 16)
             except (AttributeError, TypeError):
-                lab.x = x
-                lab.y = 6 + y
+                lab.x = 0
+                lab.y = 6 + row * 16
             group.append(lab)
+            self._labels.append(lab)
         self._group = group
 
-    def start(self):
-        if self.display is None or self._group is None:
+    def start(self, lines):
+        if self.display is None or self._group is None or splash_blank(lines):
             return False
+        rows = splash_rows(lines)
+        for lab, line in zip(self._labels, rows):
+            text = line if isinstance(line, str) else ""
+            lab.text = (text or " ")[:21]
         self._started = time.monotonic()
         self.active = True
         self._show(self._group)

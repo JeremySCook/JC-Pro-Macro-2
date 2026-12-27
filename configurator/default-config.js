@@ -6,7 +6,7 @@ export const DEFAULT_CONFIG = {
   led_anim: "solid",
   oled_type: "ssd1306",
   oled_brightness: 255,
-  oled_splash: true,
+  oled_splash: ["CONFIGURE", "", "JCPM2.COM", "", "", "", ""],
   layers: [
     {
       id: "volume",

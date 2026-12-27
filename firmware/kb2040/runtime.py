@@ -215,13 +215,15 @@ class Pad:
                 print("splash unavailable", splash_exc)
                 self._splash = None
             # Show the splash group first so the layout captions never flash.
+            from splash import splash_blank, splash_lines
+
             if (
                 self._splash is not None
                 and not self._splash_done
-                and self.config.get("oled_splash", True) is not False
+                and not splash_blank(splash_lines(self.config))
             ):
                 try:
-                    self._splash.start()
+                    self._splash.start(splash_lines(self.config))
                 except Exception as splash_exc:
                     print("splash failed", splash_exc)
                     self._splash = None
@@ -512,11 +514,14 @@ class Pad:
             return
         if self._splash.active:
             return
-        if self.config.get("oled_splash", True) is False:
+        from splash import splash_blank, splash_lines
+
+        lines = splash_lines(self.config)
+        if splash_blank(lines):
             self._splash_done = True
             return
         try:
-            self._splash.start()
+            self._splash.start(lines)
         except Exception as exc:
             print("splash failed", exc)
             self._splash.finish()
