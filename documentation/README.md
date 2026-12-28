@@ -4,6 +4,25 @@ Documentation on KB2040 JCPM2 WIP
 
 # Kit Assembly:
 
+## Purchased components (all included in all-in kit, basic kit marked with *)
+
+- (4) Acrylic bumpers*
+- (2) 6mm buttons*
+- (5) M3 Screws (verify length)*
+- (1) 4-position header*
+- (1) encoder*
+- (8) keyswitches
+- (8) keycaps
+- (1) OLED screen 1.54"
+- (1) Adafruit KB2040
+
+## Print components [Add Printables link when ready]
+
+- Base
+- Keyswitch plate
+- Encoder knob
+- (Optional) OLED holder for display
+
 ## Solder THT parts to board:
 
 - Encoder
@@ -11,13 +30,6 @@ Documentation on KB2040 JCPM2 WIP
 - KB2040 headers
 - KB2040 headers to JCPM2 board
 - OLED headers
-
-## Print components
-
-- Base
-- Keyswitch plate
-- Encoder knob
-- (Optional) OLED holder for display
 
 ## Assemble
 
