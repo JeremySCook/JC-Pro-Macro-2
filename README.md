@@ -4,7 +4,7 @@
 
 JC Pro Macro 2 is a macro keyboard based around the KB2040 RP2040 development board + a prominent encoder knob
 
-[New KB2040 version available soon on SmallRun]([firmware/kb2040](https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad))
+[New KB2040 version available soon on SmallRun](https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad)
 
 ![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/jcpm2007.png)
 
