@@ -1,3 +1,5 @@
+import math
+import random
 import time
 
 import digitalio
@@ -7,6 +9,7 @@ import usb_hid
 from adafruit_hid.consumer_control import ConsumerControl
 from adafruit_hid.keyboard import Keyboard
 from adafruit_hid.keycode import Keycode
+from adafruit_hid.mouse import Mouse
 
 import hid_map
 import pins
@@ -27,6 +30,7 @@ PRESS_LOCK_TYPES = (
     "led_anim",
     "media",
     "game_snake",
+    "mouse_jiggle",
     "text",
 )
 # Write brightness and underglow after taps pause, so the flash write
@@ -42,6 +46,9 @@ CHASE_STEP_S = 0.08
 ANIM_LED_MODES = ("breathe", "heatmap", "chase")
 BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
 SLEEP_LED_DIV = 4
+JIGGLE_PERIOD_S = 1.0
+JIGGLE_MIN_PX = 1
+JIGGLE_MAX_PX = 10
 
 
 def _oled_command(i2c, command):
@@ -95,6 +102,7 @@ class Pad:
         self.config = config
         self.keyboard = None
         self.cc = None
+        self.mouse = None
         self._us_layout = None
         self.keys = []
         for pin in pins.KEY_PINS:
@@ -138,6 +146,10 @@ class Pad:
         self._visual_save_at = 0.0
         self._heat = [0.0] * pins.KEY_LED_COUNT
         self._last_led_tick = time.monotonic()
+        self._jiggle_on = False
+        self._jiggle_key = None
+        self._jiggle_leds = [False] * pins.KEY_LED_COUNT
+        self._last_jiggle = 0.0
         self._rebuild_index()
         self._start_splash()
         self.apply_visuals()
@@ -268,10 +280,16 @@ class Pad:
         try:
             self.keyboard = Keyboard(usb_hid.devices)
             self.cc = ConsumerControl(usb_hid.devices)
+            try:
+                self.mouse = Mouse(usb_hid.devices)
+            except Exception as mouse_exc:
+                print("mouse unavailable", mouse_exc)
+                self.mouse = None
         except Exception as exc:
             print("hid unavailable", exc)
             self.keyboard = None
             self.cc = None
+            self.mouse = None
 
     def _persist_visuals(self):
         try:
@@ -314,6 +332,7 @@ class Pad:
         self._rebuild_index()
         if self._snake is not None and self._snake.active:
             self._snake_exit()
+        self._jiggle_stop()
         if self.config.get("oled_type", "ssd1306") != prev_oled:
             self._init_oled()
             self._oled_text = None
@@ -391,7 +410,71 @@ class Pad:
             return
         self._snake.exit()
         self._oled_text = None
+        if self._jiggle_on:
+            self._last_jiggle = 0.0
         self.apply_visuals()
+
+    def _jiggle_active(self):
+        return self._jiggle_on and (self._snake is None or not self._snake.active)
+
+    def _jiggle_pattern(self):
+        self._jiggle_leds = [
+            bool(random.getrandbits(1)) for _ in range(pins.KEY_LED_COUNT)
+        ]
+
+    def _jiggle_move(self):
+        if self.mouse is None:
+            self._jiggle_stop()
+            return
+        angle = random.random() * 2.0 * math.pi
+        distance = random.randint(JIGGLE_MIN_PX, JIGGLE_MAX_PX)
+        dx = int(round(math.cos(angle) * distance))
+        dy = int(round(math.sin(angle) * distance))
+        if dx == 0 and dy == 0:
+            dx = distance
+        try:
+            self.mouse.move(dx, dy)
+        except Exception as exc:
+            print("mouse jiggle failed", exc)
+            self.mouse = None
+            self._jiggle_stop()
+
+    def _jiggle_start(self, index):
+        self._ensure_hid()
+        if self.mouse is None:
+            return
+        try:
+            random.seed(int(time.monotonic() * 1000) & 0x7FFFFFFF)
+        except Exception:
+            pass
+        self._jiggle_on = True
+        self._jiggle_key = index
+        self._last_jiggle = 0.0
+        self._jiggle_tick(time.monotonic())
+
+    def _jiggle_stop(self):
+        if not self._jiggle_on and self._jiggle_key is None:
+            return
+        self._jiggle_on = False
+        self._jiggle_key = None
+        self._jiggle_leds = [False] * pins.KEY_LED_COUNT
+        self.apply_visuals()
+
+    def _jiggle_toggle(self, index):
+        if self._jiggle_on:
+            self._jiggle_stop()
+            return
+        self._jiggle_start(index)
+
+    def _jiggle_tick(self, now):
+        if not self._jiggle_active():
+            return
+        if self._last_jiggle and (now - self._last_jiggle) < JIGGLE_PERIOD_S:
+            return
+        self._last_jiggle = now
+        self._jiggle_pattern()
+        self._paint_leds()
+        self._jiggle_move()
 
     def _sleep_timeout_s(self):
         minutes = self.config.get("sleep_minutes", 10)
@@ -455,13 +538,20 @@ class Pad:
         color, under_color, keys = self._base_colors()
         mode = self._anim_mode()
         now = time.monotonic()
+        jiggle_keys = self._jiggle_active()
         if mode == "breathe":
             phase = (now % BREATHE_PERIOD_S) / BREATHE_PERIOD_S
             wave = phase * 2.0 if phase < 0.5 else 2.0 - phase * 2.0
             scale = 0.08 + 0.92 * wave
-            color = _scale(color, int(scale * 255))
             under_color = _scale(under_color, int(scale * 255))
-            keys = [_scale(item, int(scale * 255)) for item in keys]
+            if not jiggle_keys:
+                color = _scale(color, int(scale * 255))
+                keys = [_scale(item, int(scale * 255)) for item in keys]
+        if jiggle_keys:
+            keys = [
+                keys[i] if self._jiggle_leds[i] else (0, 0, 0)
+                for i in range(pins.KEY_LED_COUNT)
+            ]
         chase_pos = -1
         chase_len = pins.PIXEL_COUNT + (1 if self.status is not None else 0)
         if mode == "chase":
@@ -473,13 +563,14 @@ class Pad:
                 pixel = keys[i]
             else:
                 pixel = color
-            if mode == "heatmap" and i < pins.KEY_LED_COUNT:
+            if not jiggle_keys and mode == "heatmap" and i < pins.KEY_LED_COUNT:
                 pixel = _heat_color(pixel, self._heat[i])
             if mode == "chase":
                 if i == chase_pos:
                     pass
                 elif i < pins.KEY_LED_COUNT:
-                    pixel = (0, 0, 0)
+                    if not jiggle_keys:
+                        pixel = (0, 0, 0)
                 else:
                     pixel = _scale(pixel, 18)
             if self._asleep:
@@ -682,7 +773,7 @@ class Pad:
         time.sleep(0.01)
         self._up(action)
 
-    def _down(self, action):
+    def _down(self, action, index=None):
         kind = action.get("type")
         if kind == "key":
             if action.get("steps"):
@@ -727,6 +818,8 @@ class Pad:
             self._schedule_visuals()
         elif kind == "game_snake":
             self._snake_enter()
+        elif kind == "mouse_jiggle":
+            self._jiggle_toggle(index)
 
     def _up(self, action):
         kind = action.get("type")
@@ -764,6 +857,12 @@ class Pad:
                     self._lock_until[index] = now + PRESS_LOCK_S
                     self.pressed[index] = raw
                     continue
+                if self._jiggle_on and index == self._jiggle_key:
+                    self._jiggle_stop()
+                    self.held[index] = None
+                    self._lock_until[index] = now + PRESS_LOCK_S
+                    self.pressed[index] = raw
+                    continue
                 if self._anim_mode() == "heatmap":
                     led = pins.KEY_LED_INDEX[index]
                     if led is not None:
@@ -772,7 +871,7 @@ class Pad:
                         self._paint_leds()
                 action = self._key_action(index)
                 self.held[index] = action
-                self._down(action)
+                self._down(action, index)
                 if action and (
                     action.get("type") in PRESS_LOCK_TYPES
                     or (action.get("type") == "key" and action.get("steps"))
@@ -823,6 +922,7 @@ class Pad:
                 self._oled_text = None
                 self.apply_visuals()
 
+        self._jiggle_tick(now)
         self._flush_visuals(now)
 
 

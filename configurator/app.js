@@ -243,6 +243,9 @@ function labelAction(action) {
   if (action.type === "game_snake") {
     return "SNAKE";
   }
+  if (action.type === "mouse_jiggle") {
+    return "JIGGLE";
+  }
   if (action.type === "text") {
     const text = action.text || "";
     if (!text) {
@@ -378,6 +381,7 @@ function actionEditor(action, onChange) {
       "led_anim",
       "led_toggle",
       "game_snake",
+      "mouse_jiggle",
       "text",
     ],
     action.type || "none"

@@ -17,6 +17,7 @@ const ACTION_TYPES = new Set([
   "led_anim",
   "led_toggle",
   "game_snake",
+  "mouse_jiggle",
   "text",
 ]);
 const ANIM_MODES = new Set(["solid", "breathe", "heatmap", "chase"]);

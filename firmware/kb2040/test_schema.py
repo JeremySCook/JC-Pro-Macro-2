@@ -112,6 +112,14 @@ class SchemaTests(unittest.TestCase):
         }
         self.assertEqual(validate_config(config), "delay_ms out of range")
 
+    def test_mouse_jiggle_action(self):
+        with open(os.path.join(HERE, "default_config.json")) as handle:
+            config = json.load(handle)
+        config["layers"][0]["keys"][0] = {"type": "mouse_jiggle"}
+        self.assertIsNone(validate_config(config))
+        config["layers"][0]["keys"][0] = {"type": "mouse_jiggle", "speed": 1}
+        self.assertIsNone(validate_config(config))
+
     def test_rejects_unknown_layer(self):
         with open(os.path.join(HERE, "default_config.json")) as handle:
             config = json.load(handle)

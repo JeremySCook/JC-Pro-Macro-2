@@ -14,6 +14,7 @@ ACTION_TYPES = (
     "led_anim",
     "led_toggle",
     "game_snake",
+    "mouse_jiggle",
     "text",
 )
 TEXT_MAX = 128
