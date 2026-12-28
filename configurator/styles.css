@@ -22,16 +22,17 @@ body {
 }
 
 .wrap {
-  max-width: 1080px;
+  width: max-content;
+  max-width: min(1080px, 100%);
   margin: 0 auto;
   padding: 28px 20px 64px;
 }
 
 header {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   margin-bottom: 24px;
 }
 
@@ -62,6 +63,7 @@ h1 {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -256,5 +258,9 @@ textarea.oled-text {
 @media (max-width: 860px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .actions {
+    justify-content: flex-start;
   }
 }
