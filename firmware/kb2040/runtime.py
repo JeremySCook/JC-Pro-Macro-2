@@ -47,8 +47,8 @@ ANIM_LED_MODES = ("breathe", "heatmap", "chase")
 BRIGHTNESS_LEVELS = (0, 64, 128, 191, 255)
 SLEEP_LED_DIV = 4
 JIGGLE_PERIOD_S = 1.0
-JIGGLE_MIN_PX = 1
-JIGGLE_MAX_PX = 10
+JIGGLE_MIN_PX = 10
+JIGGLE_MAX_PX = 50
 
 
 def _oled_command(i2c, command):
