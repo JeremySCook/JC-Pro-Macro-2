@@ -4,7 +4,7 @@ Documentation on KB2040 JCPM2 WIP
 
 # Kit Assembly:
 
-## Solder SMD parts to board:
+## Solder THT parts to board:
 
 - Encoder
 - 2 small buttons
@@ -16,8 +16,8 @@ Documentation on KB2040 JCPM2 WIP
 
 - Base
 - Keyswitch plate
-- (Optional) OLED holder for your display
-- (Optional) Encoder knob
+- Encoder knob
+- (Optional) OLED holder for display
 
 ## Assemble
 
