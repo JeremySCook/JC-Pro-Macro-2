@@ -6,8 +6,8 @@ Documentation on KB2040 JCPM2 WIP
 
 ## Purchased components (all included in all-in kit, basic kit marked with *)
 
-- (4) Acrylic bumpers*
-- (2) 6mm buttons*
+- (4) Rubber bumper feet https://link.amazon/B05hevIPf 
+- (2) 6mm buttons
 - (5) M3 Screws (verify length)*
 - (1) 4-position header*
 - (1) encoder*
@@ -45,3 +45,5 @@ Documentation on KB2040 JCPM2 WIP
   ** INSERT VIDEO (use video already filmed?)
 - Load http://www.jcpm2.com/ to customize to your needs.
   ** INSERT VIDEO (livestream of me showing off its capabilities?)
+
+*Links may be affiliate
