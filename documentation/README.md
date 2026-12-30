@@ -7,16 +7,16 @@ Documentation on KB2040 JCPM2 WIP
 ## Purchased components (all included in all-in kit, basic kit marked with *)
 
 - (4) Rubber bumper feet https://link.amazon/B05hevIPf 
-- (2) 6mm buttons
+- (2) 6mm buttons https://link.amazon/B0dWsurlf
 - (5) M3 Screws (verify length)*
-- (1) 4-position header*
-- (1) encoder*
-- (8) keyswitches
-- (8) keycaps
-- (1) OLED screen 1.54"
-- (1) Adafruit KB2040
+- (1) 4-position header https://link.amazon/B0dxzDxqQ
+- (1) EC11, 6mm D-shaft encoder https://link.amazon/B0iT8C2Vc
+- (8) keyswitches https://link.amazon/B02x4ynne
+- (8) keycaps https://link.amazon/B02x4ynne 
+- (1) OLED screen 1.54" https://link.amazon/B0aqrtuI2
+- (1) Adafruit KB2040 https://www.adafruit.com/product/5302
 
-## Print components [Add Printables link when ready]
+## Print components AVAILABLE HERE
 
 - Base
 - Keyswitch plate
