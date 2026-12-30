@@ -4,6 +4,8 @@ import {
   ENCODER_BOX,
   KEY_SLOTS,
   OLED_BOX,
+  OLED_HOUSING,
+  PCB_OUTLINE,
 } from "./default-config.js";
 import { createLedPreview, ledForKey } from "./led-preview.js";
 import { BoardLink } from "./protocol.js";
@@ -368,12 +370,52 @@ const padControls = [
   ),
 ];
 
-const ledPreview = createLedPreview(capLights, () => ({
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Glow outside the circuit board edge, masked off the board and OLED housing.
+function createUnderglow() {
+  const [width, height] = BOARD_SIZE;
+  const { left, top, right, bottom, radius: r } = PCB_OUTLINE;
+  const oled = OLED_HOUSING;
+  const edge =
+    `M${oled.left - 45} ${top} H${left + r} A${r} ${r} 0 0 0 ${left} ${top + r} ` +
+    `V${bottom - r} A${r} ${r} 0 0 0 ${left + r} ${bottom} ` +
+    `H${right - r} A${r} ${r} 0 0 0 ${right} ${bottom - r} V${oled.bottom + 60}`;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "underglow");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `
+    <defs>
+      <filter id="glow-wide" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">
+        <feGaussianBlur stdDeviation="16" />
+      </filter>
+      <filter id="glow-near" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">
+        <feGaussianBlur stdDeviation="7" />
+      </filter>
+      <mask id="glow-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">
+        <rect width="${width}" height="${height}" fill="#fff" />
+        <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="${r}" fill="#000" />
+        <rect x="${oled.left - 10}" y="-100" width="${oled.right - oled.left + 20}" height="${oled.bottom + 110}" fill="#000" filter="url(#glow-near)" />
+        <rect x="${oled.left}" y="0" width="${oled.right - oled.left}" height="${oled.bottom}" fill="#000" />
+      </mask>
+    </defs>
+    <g mask="url(#glow-mask)">
+      <g class="underglow-light" fill="none" stroke-linecap="round">
+        <path d="${edge}" style="stroke: var(--led)" stroke-width="44" filter="url(#glow-wide)" />
+        <path d="${edge}" style="stroke: var(--led)" stroke-width="18" filter="url(#glow-near)" />
+        <path d="${edge}" style="stroke: var(--led-core)" stroke-width="6" filter="url(#glow-near)" />
+      </g>
+    </g>`;
+  els.pad.insertBefore(svg, els.pad.querySelector(".key"));
+  return svg.querySelector(".underglow-light");
+}
+
+const ledPreview = createLedPreview(capLights, createUnderglow(), () => ({
   config,
   layer: currentLayer(),
 }));
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const oledScreen = document.createElementNS(SVG_NS, "svg");
 oledScreen.setAttribute("class", "oled-screen");
 oledScreen.setAttribute("viewBox", "0 0 128 64");

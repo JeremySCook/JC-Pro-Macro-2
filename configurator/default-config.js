@@ -121,5 +121,10 @@ export const KEY_SLOTS = [
 
 export const ENCODER_BOX = [77, 462, 276, 138];
 
+// Circuit board outline in board.png, and the OLED housing that covers its
+// top right corner. The underglow stops where the housing begins.
+export const PCB_OUTLINE = { left: 80, top: 395, right: 931, bottom: 1170, radius: 32 };
+export const OLED_HOUSING = { left: 432, right: 955, bottom: 468 };
+
 // Flat 2:1 OLED area, centered on the blue panel before the 30 degree tilt.
 export const OLED_BOX = [497, 182, 392, 196];

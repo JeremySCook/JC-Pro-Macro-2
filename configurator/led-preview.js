@@ -12,6 +12,9 @@ const HEAT_FADE_S = 1.0;
 const HEAT_MAX = 4.0;
 const HEAT_HIT = 1.0;
 const CHASE_STEP_S = 0.08;
+const UNDERGLOW_END = 12;
+// The firmware dims idle underglow to 7% in chase; lift it to stay visible.
+const CHASE_IDLE = 0.15;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const rgb = (color) => "rgb(" + color.map((v) => Math.round(v)).join(", ") + ")";
@@ -48,10 +51,22 @@ function lightLevel(mode, led, now, heat) {
   return 1;
 }
 
-// lights[led] is the element that shows that LED.
-export function createLedPreview(lights, getState) {
+function underglowLevel(mode, now) {
+  if (mode === "breathe") {
+    return lightLevel(mode, 0, now);
+  }
+  if (mode === "chase") {
+    const pos = Math.floor(now / CHASE_STEP_S) % CHASE_LENGTH;
+    return pos >= KEY_LED_COUNT && pos < UNDERGLOW_END ? 1 : CHASE_IDLE;
+  }
+  return 1;
+}
+
+// lights[led] is the element that shows that LED; underglow shows the board edge.
+export function createLedPreview(lights, underglow, getState) {
   const heat = new Array(KEY_LED_COUNT).fill(0);
-  const painted = new Array(KEY_LED_COUNT).fill("");
+  const targets = [...lights, underglow];
+  const painted = targets.map(() => "");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let timer = null;
   let last = performance.now() / 1000;
@@ -80,7 +95,7 @@ export function createLedPreview(lights, getState) {
       return;
     }
     painted[led] = key;
-    const style = lights[led].style;
+    const style = targets[led].style;
     style.opacity = opacity.toFixed(3);
     if (opacity) {
       style.setProperty("--led", glow);
@@ -112,6 +127,15 @@ export function createLedPreview(lights, getState) {
       }
       any = true;
       paint(led, color.hue, scale * color.strength * lightLevel(mode, led, now, heat));
+    }
+
+    const under =
+      scale > 0 && config.leds_on !== false ? displayColor(base) : null;
+    if (under) {
+      any = true;
+      paint(KEY_LED_COUNT, under.hue, scale * under.strength * underglowLevel(mode, now));
+    } else {
+      paint(KEY_LED_COUNT, null, 0);
     }
 
     const moving =
