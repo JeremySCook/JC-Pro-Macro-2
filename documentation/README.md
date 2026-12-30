@@ -16,7 +16,7 @@ Documentation on KB2040 JCPM2 WIP
 - (1) OLED screen 1.54" https://link.amazon/B0aqrtuI2
 - (1) Adafruit KB2040 https://www.adafruit.com/product/5302
 
-## Print components AVAILABLE HERE
+## Print components [AVAILABLE HERE](https://www.printables.com/model/1985590-jc-pro-macro-2-macropad-with-rotary-encoder)
 
 - Base
 - Keyswitch plate
@@ -42,7 +42,6 @@ Documentation on KB2040 JCPM2 WIP
 ## Program and Configure
 
 - Load firmware available here, as shown in video below
-  ** INSERT VIDEO (use video already filmed?)
 - Load http://www.jcpm2.com/ to customize to your needs.
   ** INSERT VIDEO (livestream of me showing off its capabilities?)
 
