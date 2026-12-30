@@ -14,10 +14,18 @@ These keymaps provide application-specific keyboard shortcuts, macros, and rotar
 
 No dedicated desktop configuration software is required.
 
-## Available Keymaps
+## Keymaps for download and import
 
 Keymaps will be added to this library as they are developed. Note that keyboard shortcuts may vary  
 depending on your operating system, application version, and personal settings.
+
+| Application | OS | Description | Download |
+|---|---|---|---|
+
+| Basic media control | macOS | PCB design shortcuts | [Download](./jcpm2-media.json?raw=true) |  
+| Final Cut Pro | macOS | Video editing and timeline controls | [Download](./detault-jcpm2-media-FCPX.json?raw=true) |
+
+
 
 ## Contribute Your Own Keymaps
 
