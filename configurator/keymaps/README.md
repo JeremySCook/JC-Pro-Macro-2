@@ -41,6 +41,8 @@ Have a useful JCPM2 configuration? Community contributions via GitHub pull reque
 3. Add an entry to [`index.json`](./index.json) with a `name`, `category`, `os`, `description` (including any special setup instructions), `author`, and `file`.
 4. Run `node scripts/check-keymaps.mjs --write` from the repository root. This checks the library and updates the table above.
 
+OR email hi@jeremyscook.com with the keymap file as well as the descriptive items outlined above.
+
 ## About the JC Pro Macro 2
 
 The JCPM2 is a customizable USB-C macropad featuring eight hot-swappable mechanical keys, a clickable  
