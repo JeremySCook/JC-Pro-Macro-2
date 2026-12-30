@@ -7,113 +7,11 @@ import {
   OLED_HOUSING,
   PCB_OUTLINE,
 } from "./default-config.js";
+import { KEY_NAMES, MEDIA_NAMES } from "./keycodes.js";
 import { createLedPreview, ledForKey } from "./led-preview.js";
+import { createLibrary } from "./library.js";
 import { BoardLink } from "./protocol.js";
 import { validateConfig } from "./schema.js";
-
-// Keep in sync with firmware/kb2040/hid_map.py
-const KEY_NAMES = [
-  "A",
-  "B",
-  "C",
-  "D",
-  "E",
-  "F",
-  "G",
-  "H",
-  "I",
-  "J",
-  "K",
-  "L",
-  "M",
-  "N",
-  "O",
-  "P",
-  "Q",
-  "R",
-  "S",
-  "T",
-  "U",
-  "V",
-  "W",
-  "X",
-  "Y",
-  "Z",
-  "ONE",
-  "TWO",
-  "THREE",
-  "FOUR",
-  "FIVE",
-  "SIX",
-  "SEVEN",
-  "EIGHT",
-  "NINE",
-  "ZERO",
-  "ENTER",
-  "ESCAPE",
-  "BACKSPACE",
-  "TAB",
-  "SPACE",
-  "MINUS",
-  "EQUALS",
-  "LEFT_BRACKET",
-  "RIGHT_BRACKET",
-  "BACKSLASH",
-  "SEMICOLON",
-  "QUOTE",
-  "GRAVE_ACCENT",
-  "COMMA",
-  "PERIOD",
-  "FORWARD_SLASH",
-  "CAPS_LOCK",
-  "F1",
-  "F2",
-  "F3",
-  "F4",
-  "F5",
-  "F6",
-  "F7",
-  "F8",
-  "F9",
-  "F10",
-  "F11",
-  "F12",
-  "PRINT_SCREEN",
-  "SCROLL_LOCK",
-  "PAUSE",
-  "INSERT",
-  "HOME",
-  "PAGE_UP",
-  "DELETE",
-  "END",
-  "PAGE_DOWN",
-  "RIGHT_ARROW",
-  "LEFT_ARROW",
-  "DOWN_ARROW",
-  "UP_ARROW",
-  "LEFT_CONTROL",
-  "LEFT_SHIFT",
-  "LEFT_ALT",
-  "LEFT_GUI",
-  "RIGHT_CONTROL",
-  "RIGHT_SHIFT",
-  "RIGHT_ALT",
-  "RIGHT_GUI",
-];
-
-const MEDIA_NAMES = [
-  "MUTE",
-  "VOLUME_INCREMENT",
-  "VOLUME_DECREMENT",
-  "PLAY_PAUSE",
-  "SCAN_NEXT_TRACK",
-  "SCAN_PREVIOUS_TRACK",
-  "STOP",
-  "FAST_FORWARD",
-  "REWIND",
-  "BRIGHTNESS_INCREMENT",
-  "BRIGHTNESS_DECREMENT",
-];
 
 const BRIGHTNESS_LEVELS = [0, 64, 128, 191, 255];
 
@@ -1173,6 +1071,35 @@ els.importLayout.onclick = () => {
   els.importFile.click();
 };
 
+// Validate and replace the whole layout. Returns an error, or null on success.
+function loadLayout(next, message) {
+  const { keys, media } = knownSets();
+  const error = validateConfig(next, keys, media);
+  if (error) {
+    return error;
+  }
+  config = normalizeConfig(next);
+  layerIndex = 0;
+  selected = { kind: "key", index: 0 };
+  markDirty();
+  render();
+  if (!link.connected) {
+    setStatus(message);
+  }
+  return null;
+}
+
+document.getElementById("library").onclick = createLibrary({
+  isConnected: () => link.connected,
+  onLoad: (next, entry) => {
+    if (next && typeof next === "object" && !Array.isArray(next)) {
+      // The OLED type belongs to the user's hardware.
+      next.oled_type = config.oled_type === "ch1116" ? "ch1116" : "ssd1306";
+    }
+    return loadLayout(next, "Loaded " + entry.name);
+  },
+});
+
 els.importFile.onchange = () => {
   const file = els.importFile.files && els.importFile.files[0];
   if (!file) {
@@ -1187,19 +1114,9 @@ els.importFile.onchange = () => {
       setStatus("Import is not JSON");
       return;
     }
-    const { keys, media } = knownSets();
-    const error = validateConfig(parsed, keys, media);
+    const error = loadLayout(parsed, "Imported layout");
     if (error) {
       setStatus("Import rejected: " + error);
-      return;
-    }
-    config = normalizeConfig(parsed);
-    layerIndex = 0;
-    selected = { kind: "key", index: 0 };
-    markDirty();
-    render();
-    if (!link.connected) {
-      setStatus("Imported layout");
     }
   };
   reader.onerror = () => setStatus("Could not read the layout file");

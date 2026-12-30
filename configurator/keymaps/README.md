@@ -6,11 +6,12 @@ These keymaps provide application-specific keyboard shortcuts, macros, and rotar
 
 ## How to Use
 
-1. Download a keymap from this directory.
-2. Open the [JCPM2 online configurator](https://jcpm2.com).
-3. Import the downloaded keymap via the configurator button.
-4. Customize the key and rotary encoder assignments as desired.
-5. Connect and transfer the configuration to your JCPM2.
+1. Open the [JCPM2 online configurator](https://jcpm2.com) and connect your JCPM2.
+2. Click **Library** and choose a keymap.
+3. Customize the key and rotary encoder assignments as desired.
+4. Click **Save** to store the configuration on your JCPM2.
+
+Loading a keymap replaces your whole layout and keeps your OLED type setting. You can also download a keymap below and load it with the configurator's **Import** button.
 
 No dedicated desktop configuration software is required.
 
@@ -19,10 +20,14 @@ No dedicated desktop configuration software is required.
 Keymaps will be added to this library as they are developed. Note that keyboard shortcuts may vary  
 depending on your operating system, application version, and personal settings.
 
-| Application | OS | Description | Download |
-|---|---|---|---|
-| Media control | macOS | Basic media control | [Download](./jcpm2-media.json?raw=true) |  
-| Media control + Final Cut Pro | macOS | Media + Video editing and timeline controls | [Download](./default-jcpm2-media-FCPX.json?raw=true) |
+<!-- keymap-table:start -->
+
+| Application | Category | OS | Description | Author | Download |
+|---|---|---|---|---|---|
+| Media control | Media | macOS | Basic media control | JC Devices | [Download](./media/media-macos.json?raw=true) |
+| Media control + Final Cut Pro | Video | macOS | Media + Video editing and timeline controls | JC Devices | [Download](./video/media-final-cut-macos.json?raw=true) |
+
+<!-- keymap-table:end -->
 
 * If new browser page with text pops up after clicking download,  
 right-click and select save as, save the file & import with configurator
@@ -31,12 +36,10 @@ right-click and select save as, save the file & import with configurator
 
 Have a useful JCPM2 configuration? Community contributions via GitHub pull requests are welcome!
 
-Please include:
-
-- Application name and operating system
-- Exported keymap file
-- Brief description of the configuration
-- Any special setup instructions
+1. Export your configuration from the configurator.
+2. Save it in a category folder, such as `media/` or `video/`, or create a new one. Use lowercase names ending with the operating system, for example `cad/fusion-windows.json`.
+3. Add an entry to [`index.json`](./index.json) with a `name`, `category`, `os`, `description` (including any special setup instructions), `author`, and `file`.
+4. Run `node scripts/check-keymaps.mjs --write` from the repository root. This checks the library and updates the table above.
 
 ## About the JC Pro Macro 2
 
