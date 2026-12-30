@@ -5,6 +5,7 @@ import {
   KEY_SLOTS,
   OLED_BOX,
 } from "./default-config.js";
+import { createLedPreview, ledForKey } from "./led-preview.js";
 import { BoardLink } from "./protocol.js";
 import { validateConfig } from "./schema.js";
 
@@ -282,6 +283,7 @@ function hexToRgb(hex) {
 
 function markDirty() {
   dirty = true;
+  ledPreview.refresh();
   if (!link.connected) {
     return;
   }
@@ -327,15 +329,31 @@ function placeOnBoard(node, [left, top, width, height]) {
   node.style.height = (height / boardHeight) * 100 + "%";
 }
 
+const capLights = [];
+
 function boardControl(name, shape, box, target) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "key" + (shape ? " " + shape : "");
   placeOnBoard(button, box);
+  const led = target.kind === "key" ? ledForKey(target.index) : null;
+  if (led !== null) {
+    button.classList.add("cap");
+    const body = document.createElement("i");
+    body.className = "cap-body";
+    const light = document.createElement("i");
+    light.className = "cap-light";
+    body.appendChild(light);
+    button.appendChild(body);
+    capLights[led] = light;
+  }
   const label = document.createElement("span");
   button.appendChild(label);
   button.onclick = () => {
     selected = target;
+    if (led !== null) {
+      ledPreview.hit(led);
+    }
     render();
   };
   els.pad.appendChild(button);
@@ -349,6 +367,11 @@ const padControls = [
     boardControl(slot.label, slot.shape, slot.box, { kind: "key", index: slot.id })
   ),
 ];
+
+const ledPreview = createLedPreview(capLights, () => ({
+  config,
+  layer: currentLayer(),
+}));
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const oledScreen = document.createElementNS(SVG_NS, "svg");
@@ -646,6 +669,7 @@ function renderPad() {
     button.classList.toggle("selected", on);
   });
   renderOled();
+  ledPreview.refresh();
 }
 
 function select(id, options, value) {

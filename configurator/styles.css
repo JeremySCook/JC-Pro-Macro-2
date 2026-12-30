@@ -216,6 +216,92 @@ button:disabled {
   background: #c42f1c;
 }
 
+/* Translucent keycaps lit from inside. */
+.key.cap {
+  align-items: flex-end;
+  padding: 0 0.8cqw 1.6cqw;
+}
+
+.cap-body {
+  position: absolute;
+  /* Fits the top face of each keycap in board.png, inside the 2px border. */
+  inset: calc(0.7cqw - 2px);
+  overflow: hidden;
+  border-radius: 0.8cqw;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(60, 68, 80, 0.28), transparent 60%),
+    linear-gradient(160deg, #c3c8cf, #9aa0a9 55%, #868c95);
+  box-shadow: inset 0 0 2.4cqw rgba(30, 34, 42, 0.5);
+}
+
+.cap-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--led-core, transparent) 0%,
+    color-mix(in srgb, var(--led-core, transparent) 45%, var(--led, transparent)) 16%,
+    var(--led, transparent) 36%,
+    color-mix(in srgb, var(--led, transparent) 78%, #000) 68%,
+    color-mix(in srgb, var(--led, transparent) 50%, #000) 100%
+  );
+}
+
+/* Switch housing seen through the plastic, plus the surface sheen. */
+.cap-body::before,
+.cap-body::after {
+  content: "";
+  position: absolute;
+}
+
+.cap-body::before {
+  inset: 17% 22% 33%;
+  border: 0.4cqw solid rgba(30, 34, 42, 0.16);
+  border-radius: 1.2cqw;
+  background: rgba(30, 34, 42, 0.04);
+  filter: blur(0.45cqw);
+}
+
+.cap-body::after {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.45), transparent 30%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.14), transparent 22%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 1.4cqw rgba(0, 0, 0, 0.25);
+}
+
+.key.cap span {
+  position: relative;
+  padding: 1px 4px;
+  background: rgba(18, 20, 26, 0.72);
+}
+
+.key.cap.selected {
+  background: transparent;
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #000;
+}
+
+.key.cap.selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #000;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.key.cap.selected span {
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}
+
 .knob-turn {
   border-radius: 999px 999px 0 0;
   align-items: flex-end;
