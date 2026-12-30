@@ -32,13 +32,11 @@ body {
 }
 
 header,
-.status,
 .grid {
   grid-column: 1 / -1;
 }
 
-header,
-.status {
+header {
   width: 0;
   min-width: 100%;
 }
@@ -48,7 +46,7 @@ header {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 header > div {
@@ -83,6 +81,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  flex-shrink: 0;
   gap: 8px;
   max-width: 17.5rem;
 }
@@ -121,7 +120,7 @@ button:disabled {
 .status {
   min-height: 1.4em;
   color: var(--muted);
-  margin-bottom: 16px;
+  margin: 12px 0 0;
 }
 
 .grid {
