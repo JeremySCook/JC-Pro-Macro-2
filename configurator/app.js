@@ -1,4 +1,10 @@
-import { DEFAULT_CONFIG, KEY_SLOTS } from "./default-config.js";
+import {
+  BOARD_SIZE,
+  DEFAULT_CONFIG,
+  ENCODER_BOX,
+  KEY_SLOTS,
+  OLED_BOX,
+} from "./default-config.js";
 import { BoardLink } from "./protocol.js";
 import { validateConfig } from "./schema.js";
 
@@ -313,42 +319,97 @@ function renderTabs() {
   });
 }
 
-function renderPad() {
-  const layer = currentLayer();
-  els.pad.innerHTML = "";
-  const keys = document.createElement("div");
-  keys.className = "pad-keys";
-  KEY_SLOTS.forEach((slot) => {
-    const button = document.createElement("button");
-    button.className = "key";
-    button.style.gridColumn = String(slot.col + 1);
-    button.style.gridRow = String(slot.row + 1);
-    if (selected.kind === "key" && selected.index === slot.id) {
-      button.classList.add("selected");
-    }
-    button.innerHTML =
-      "<small>" +
-      slot.label +
-      "</small><span>" +
-      labelAction(layer.keys[slot.id]) +
-      "</span>";
-    button.onclick = () => {
-      selected = { kind: "key", index: slot.id };
-      render();
-    };
-    keys.appendChild(button);
-  });
-  els.pad.appendChild(keys);
-  const encoder = document.createElement("button");
-  encoder.className = "encoder" + (selected.kind === "encoder" ? " selected" : "");
-  encoder.textContent = "ENC";
-  encoder.title =
-    labelAction(layer.encoder.ccw) + " / " + labelAction(layer.encoder.cw);
-  encoder.onclick = () => {
-    selected = { kind: "encoder" };
+function placeOnBoard(node, [left, top, width, height]) {
+  const [boardWidth, boardHeight] = BOARD_SIZE;
+  node.style.left = (left / boardWidth) * 100 + "%";
+  node.style.top = (top / boardHeight) * 100 + "%";
+  node.style.width = (width / boardWidth) * 100 + "%";
+  node.style.height = (height / boardHeight) * 100 + "%";
+}
+
+function boardControl(name, shape, box, target) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "key" + (shape ? " " + shape : "");
+  placeOnBoard(button, box);
+  const label = document.createElement("span");
+  button.appendChild(label);
+  button.onclick = () => {
+    selected = target;
     render();
   };
-  els.pad.appendChild(encoder);
+  els.pad.appendChild(button);
+  return { button, label, name, target };
+}
+
+// Built once so the image and keyboard focus survive redraws.
+const padControls = [
+  boardControl("Encoder", "knob-turn", ENCODER_BOX, { kind: "encoder" }),
+  ...KEY_SLOTS.map((slot) =>
+    boardControl(slot.label, slot.shape, slot.box, { kind: "key", index: slot.id })
+  ),
+];
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const oledScreen = document.createElementNS(SVG_NS, "svg");
+oledScreen.setAttribute("class", "oled-screen");
+oledScreen.setAttribute("viewBox", "0 0 128 64");
+oledScreen.setAttribute("role", "img");
+placeOnBoard(oledScreen, OLED_BOX);
+const oledLines = [0, 1, 2, 3].map((row) => {
+  const line = document.createElementNS(SVG_NS, "text");
+  line.setAttribute("x", "0");
+  line.setAttribute("y", String(row * 16 + 9.5));
+  oledScreen.appendChild(line);
+  return line;
+});
+els.pad.appendChild(oledScreen);
+
+// Same row choice as _oled_rows() in firmware/kb2040/runtime.py.
+function oledRows(oled) {
+  const lines = Array.isArray(oled) ? oled.map((line) => String(line || "")) : [];
+  const rows =
+    lines.length >= 7
+      ? [lines[0], lines[2], lines[4], lines[6]]
+      : lines.filter((line) => line !== "");
+  return [0, 1, 2, 3].map((row) => Array.from(rows[row] || "").slice(0, 21).join(""));
+}
+
+function renderOled() {
+  const rows = oledRows(currentLayer().oled);
+  rows.forEach((text, row) => {
+    const line = oledLines[row];
+    // SVG drops plain spaces; keep them so columns line up like the OLED.
+    line.textContent = text.replace(/ /g, "\u00a0");
+    const count = Array.from(text).length;
+    if (count) {
+      line.setAttribute("textLength", String(count * 6));
+      line.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    } else {
+      line.removeAttribute("textLength");
+    }
+  });
+  oledScreen.setAttribute(
+    "aria-label",
+    "OLED: " + (rows.map((text) => text.trim()).filter(Boolean).join(", ") || "blank")
+  );
+}
+
+function renderPad() {
+  const layer = currentLayer();
+  padControls.forEach(({ button, label, name, target }) => {
+    const text =
+      target.kind === "encoder"
+        ? labelAction(layer.encoder.ccw) + " / " + labelAction(layer.encoder.cw)
+        : labelAction(layer.keys[target.index]);
+    const on = selected.kind === target.kind && selected.index === target.index;
+    label.textContent = text;
+    button.title = name + ": " + text;
+    button.setAttribute("aria-label", name + " " + text);
+    button.setAttribute("aria-pressed", String(on));
+    button.classList.toggle("selected", on);
+  });
+  renderOled();
 }
 
 function select(id, options, value) {
@@ -511,6 +572,7 @@ function renderEditor() {
   oled.oninput = () => {
     layer.oled = oled.value.split("\n");
     fitOled();
+    renderOled();
     markDirty();
   };
   els.editor.appendChild(labeled("OLED labels", oled));

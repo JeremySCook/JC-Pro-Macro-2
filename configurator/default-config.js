@@ -101,15 +101,25 @@ export const DEFAULT_CONFIG = {
   ],
 };
 
+// Control positions are [left, top, width, height] in board.png pixels.
+export const BOARD_SIZE = [1008, 1212];
+
+const cap = (col, row) => [86 + col * 212.5, 471 + row * 212.5, 200, 200];
+
 export const KEY_SLOTS = [
-  { id: 0, label: "Enc", row: 0, col: 0 },
-  { id: 1, label: "K1", row: 0, col: 2 },
-  { id: 2, label: "K2", row: 0, col: 3 },
-  { id: 3, label: "K3", row: 1, col: 0 },
-  { id: 4, label: "K4", row: 1, col: 2 },
-  { id: 5, label: "K5", row: 1, col: 3 },
-  { id: 6, label: "K6", row: 2, col: 0 },
-  { id: 7, label: "K7", row: 2, col: 1 },
-  { id: 8, label: "K8", row: 2, col: 2 },
-  { id: 9, label: "K9", row: 2, col: 3 },
+  { id: 0, label: "Enc", shape: "knob-press", box: [77, 600, 276, 138] },
+  { id: 1, label: "K1", box: cap(2, 0) },
+  { id: 2, label: "K2", box: cap(3, 0) },
+  { id: 3, label: "K3", shape: "mode", box: [90, 788, 76, 76] },
+  { id: 4, label: "K4", box: cap(2, 1) },
+  { id: 5, label: "K5", box: cap(3, 1) },
+  { id: 6, label: "K6", box: cap(0, 2) },
+  { id: 7, label: "K7", box: cap(1, 2) },
+  { id: 8, label: "K8", box: cap(2, 2) },
+  { id: 9, label: "K9", box: cap(3, 2) },
 ];
+
+export const ENCODER_BOX = [77, 462, 276, 138];
+
+// Flat 2:1 OLED area, centered on the blue panel before the 30 degree tilt.
+export const OLED_BOX = [497, 182, 392, 196];
