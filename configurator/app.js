@@ -125,6 +125,7 @@ let dirty = false;
 let setTimer = null;
 
 const els = {
+  connection: document.getElementById("connection"),
   status: document.getElementById("status"),
   connect: document.getElementById("connect"),
   save: document.getElementById("save"),
@@ -138,6 +139,9 @@ const els = {
   addLayer: document.getElementById("add-layer"),
 };
 
+let unlocking = false;
+
+// Extra detail shown after the connection state, such as errors or "Saved to pad".
 function setStatus(text) {
   els.status.textContent = text;
 }
@@ -1031,6 +1035,7 @@ function render() {
   els.save.disabled = !connected;
   els.unlock.disabled = !connected;
   els.connect.textContent = connected ? "Disconnect" : "Connect";
+  els.connection.textContent = connected ? "Connected" : "Not Connected";
   renderTabs();
   renderPad();
   renderEditor();
@@ -1039,10 +1044,11 @@ function render() {
 els.connect.onclick = async () => {
   if (link.connected) {
     await link.disconnect();
-    setStatus("Disconnected");
+    setStatus("");
     render();
     return;
   }
+  unlocking = false;
   try {
     await link.connect();
     const hello = await link.hello();
@@ -1056,15 +1062,15 @@ els.connect.onclick = async () => {
     config = normalizeConfig(got.config);
     layerIndex = 0;
     dirty = false;
-    setStatus("Connected to " + hello.firmware + " " + hello.version);
+    setStatus("");
     render();
   } catch (error) {
-    setStatus(error.message);
     try {
       await link.disconnect();
     } catch {
       /* ignore */
     }
+    setStatus(error.message);
     render();
   }
 };
@@ -1088,9 +1094,11 @@ els.save.onclick = async () => {
 
 els.unlock.onclick = async () => {
   try {
+    unlocking = true;
     await link.unlock();
     setStatus("Drive unlocked; board is rebooting");
   } catch (error) {
+    unlocking = false;
     setStatus(error.message);
   }
 };
@@ -1215,15 +1223,15 @@ els.addLayer.onclick = () => {
 };
 
 link.onDisconnected = () => {
-  setStatus("Pad disconnected");
+  if (!unlocking) {
+    setStatus("");
+  }
   render();
 };
 
 if (!("serial" in navigator)) {
   setStatus("Open this page in Chrome or Edge to talk to the pad.");
   els.connect.disabled = true;
-} else {
-  setStatus("Not connected. Connect the KB2040 and use the data serial port.");
 }
 
 render();

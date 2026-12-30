@@ -114,6 +114,10 @@ button:disabled {
   cursor: not-allowed;
 }
 
+#status:not(:empty)::before {
+  content: " · ";
+}
+
 .status {
   min-height: 1.4em;
   color: var(--muted);
