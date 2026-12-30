@@ -4,7 +4,7 @@
 
 The JC Pro Macro 2 (2027 edition) is a browser-configurable macropad without installed software, based around the KB2040 RP2040 development board + a large rotary knob
 
-[New KB2040 version available soon on SmallRun](https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad)
+[2027 version available soon on SmallRun](https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad)
 
 ![image](https://github.com/JeremySCook/JC-Pro-Macro-2/blob/main/documentation/jcpm2007.png)
 
