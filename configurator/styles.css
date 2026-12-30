@@ -296,8 +296,9 @@ textarea {
 
 textarea.oled-text {
   align-self: flex-start;
-  width: calc(21ch + 18px);
+  width: calc(21ch + 20px);
   max-width: 100%;
+  line-height: 2;
 }
 
 .row {

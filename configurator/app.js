@@ -365,6 +365,9 @@ const oledLines = [0, 1, 2, 3].map((row) => {
 });
 els.pad.appendChild(oledScreen);
 
+const OLED_ROWS = 4;
+const OLED_COLS = 21;
+
 // Same row choice as _oled_rows() in firmware/kb2040/runtime.py.
 function oledRows(oled) {
   const lines = Array.isArray(oled) ? oled.map((line) => String(line || "")) : [];
@@ -372,7 +375,240 @@ function oledRows(oled) {
     lines.length >= 7
       ? [lines[0], lines[2], lines[4], lines[6]]
       : lines.filter((line) => line !== "");
-  return [0, 1, 2, 3].map((row) => Array.from(rows[row] || "").slice(0, 21).join(""));
+  return [0, 1, 2, 3].map((row) =>
+    Array.from(rows[row] || "").slice(0, OLED_COLS).join("")
+  );
+}
+
+// The firmware shows lines 1, 3, 5, and 7 of a seven-line list.
+function oledStored(rows) {
+  return [rows[0], "", rows[1], "", rows[2], "", rows[3]];
+}
+
+function oledChars(text) {
+  return Array.from(text.replace(/\t/g, " ").replace(/[\r\u0000-\u0009\u000b-\u001f\u007f]/g, ""));
+}
+
+// Editor that holds exactly the four 21-character rows the OLED shows.
+function oledEditor(stored, onChange) {
+  const box = document.createElement("textarea");
+  box.className = "oled-text";
+  box.cols = OLED_COLS;
+  box.rows = OLED_ROWS;
+  box.wrap = "off";
+  box.spellcheck = false;
+  box.setAttribute("autocapitalize", "off");
+  box.setAttribute("autocomplete", "off");
+  let rows = oledRows(stored);
+  box.value = rows.join("\n");
+
+  const locate = (offset) => {
+    const before = box.value.slice(0, offset).split("\n");
+    return { row: before.length - 1, col: Array.from(before[before.length - 1]).length };
+  };
+  const place = (row, col) => {
+    let offset = Array.from(rows[row]).slice(0, col).join("").length;
+    for (let i = 0; i < row; i++) {
+      offset += rows[i].length + 1;
+    }
+    box.setSelectionRange(offset, offset);
+    box.scrollLeft = 0;
+    box.scrollTop = 0;
+  };
+  const commit = (next, row, col) => {
+    const value = next.join("\n");
+    const changed = value !== rows.join("\n");
+    rows = next;
+    if (box.value !== value) {
+      box.value = value;
+    }
+    place(row, col);
+    if (changed) {
+      onChange(oledStored(rows));
+    }
+  };
+
+  // Remove the selection, keeping four rows. Returns the rows and caret.
+  const cut = () => {
+    const start = locate(box.selectionStart);
+    const end = locate(box.selectionEnd);
+    const next = rows.map((line) => Array.from(line));
+    if (start.row === end.row) {
+      next[start.row].splice(start.col, end.col - start.col);
+    } else {
+      const head = next[start.row].slice(0, start.col);
+      const tail = next[end.row].slice(end.col);
+      for (let i = start.row; i <= end.row; i++) {
+        next[i] = [];
+      }
+      if (head.length + tail.length <= OLED_COLS) {
+        next[start.row] = head.concat(tail);
+      } else {
+        next[start.row] = head;
+        next[end.row] = tail;
+      }
+    }
+    return { next, row: start.row, col: start.col };
+  };
+  const done = (next, row, col) =>
+    commit(next.map((line) => line.join("")), row, col);
+
+  const insert = (text) => {
+    const state = cut();
+    const next = state.next;
+    let { row, col } = state;
+    let lines = text.replace(/\r\n?/g, "\n").split("\n");
+    if (lines.length > 1 && lines[lines.length - 1] === "") {
+      lines.pop();
+    }
+    // Accept the old seven-line layout with blank spacer lines.
+    if (lines.length === 7 && [1, 3, 5].every((i) => lines[i] === "")) {
+      lines = [lines[0], lines[2], lines[4], lines[6]];
+    }
+    const first = row;
+    lines.forEach((line, index) => {
+      const target = first + index;
+      if (target >= OLED_ROWS) {
+        return;
+      }
+      const chars = oledChars(line);
+      if (index === 0) {
+        const fit = chars.slice(0, Math.max(0, OLED_COLS - next[target].length));
+        next[target].splice(col, 0, ...fit);
+        col += fit.length;
+      } else {
+        next[target] = chars.slice(0, OLED_COLS);
+        row = target;
+        col = next[target].length;
+      }
+    });
+    done(next, row, col);
+  };
+
+  const newline = () => {
+    const { next, row, col } = cut();
+    if (row === OLED_ROWS - 1) {
+      done(next, row, col);
+      return;
+    }
+    const free = next.findIndex((line, i) => i > row && line.length === 0);
+    if (free > row) {
+      const tail = next[row].splice(col);
+      next.splice(free, 1);
+      next.splice(row + 1, 0, tail);
+      done(next, row + 1, 0);
+      return;
+    }
+    done(next, row + 1, 0);
+  };
+
+  const join = (row) => {
+    const next = rows.map((line) => Array.from(line));
+    const col = next[row - 1].length;
+    if (col + next[row].length > OLED_COLS) {
+      place(row - 1, col);
+      return;
+    }
+    next[row - 1] = next[row - 1].concat(next[row]);
+    next.splice(row, 1);
+    next.push([]);
+    done(next, row - 1, col);
+  };
+
+  box.addEventListener("beforeinput", (event) => {
+    const type = event.inputType;
+    if (event.isComposing || type === "insertCompositionText") {
+      return;
+    }
+    const ranged = box.selectionStart !== box.selectionEnd;
+    if (type === "insertLineBreak" || type === "insertParagraph") {
+      event.preventDefault();
+      newline();
+    } else if (type === "insertText" || type === "insertReplacementText") {
+      const text = event.data ?? (event.dataTransfer && event.dataTransfer.getData("text/plain"));
+      if (text == null) {
+        return;
+      }
+      if (type === "insertReplacementText") {
+        return;
+      }
+      const start = locate(box.selectionStart);
+      const end = locate(box.selectionEnd);
+      const chars = oledChars(text);
+      const used = Array.from(rows[start.row]).length - (end.col - start.col);
+      if (
+        start.row === end.row &&
+        !text.includes("\n") &&
+        chars.join("") === text &&
+        used + chars.length <= OLED_COLS
+      ) {
+        return; // Fits, so let the browser insert it and keep undo working.
+      }
+      event.preventDefault();
+      insert(text);
+    } else if (type.startsWith("delete")) {
+      if (ranged) {
+        event.preventDefault();
+        const { next, row, col } = cut();
+        done(next, row, col);
+        return;
+      }
+      const { row, col } = locate(box.selectionStart);
+      const length = Array.from(rows[row]).length;
+      if (type.includes("Backward") && col === 0) {
+        event.preventDefault();
+        if (row > 0) {
+          join(row);
+        }
+      } else if (type.includes("Forward") && col === length) {
+        event.preventDefault();
+        if (row < OLED_ROWS - 1) {
+          join(row + 1);
+        }
+      }
+    } else if (type === "insertFromDrop") {
+      event.preventDefault();
+    }
+  });
+
+  box.addEventListener("paste", (event) => {
+    event.preventDefault();
+    insert(event.clipboardData.getData("text/plain"));
+  });
+
+  // Fallback for edits the browser applies directly, such as IME input.
+  const settle = () => {
+    const caret = locate(box.selectionEnd);
+    const clean = box.value.split("\n");
+    if (
+      clean.length === OLED_ROWS &&
+      clean.every((line) => {
+        const chars = oledChars(line);
+        return chars.length <= OLED_COLS && chars.join("") === line;
+      })
+    ) {
+      const changed = box.value !== rows.join("\n");
+      rows = clean;
+      box.scrollLeft = 0;
+      if (changed) {
+        onChange(oledStored(rows));
+      }
+      return;
+    }
+    const lines = box.value.split("\n");
+    const next = [0, 1, 2, 3].map((i) =>
+      oledChars(lines[i] || "").slice(0, OLED_COLS).join("")
+    );
+    const row = Math.min(caret.row, OLED_ROWS - 1);
+    commit(next, row, Math.min(caret.col, Array.from(next[row]).length));
+  };
+  box.addEventListener("input", (event) => {
+    if (!event.isComposing) {
+      settle();
+    }
+  });
+  box.addEventListener("compositionend", settle);
+  return box;
 }
 
 function renderOled() {
@@ -560,21 +796,11 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("LED color", color));
 
-  const oled = document.createElement("textarea");
-  oled.className = "oled-text";
-  oled.cols = 21;
-  oled.value = (layer.oled || []).join("\n");
-  const fitOled = () => {
-    const lines = oled.value.split("\n").length;
-    oled.rows = Math.max(7, lines);
-  };
-  fitOled();
-  oled.oninput = () => {
-    layer.oled = oled.value.split("\n");
-    fitOled();
+  const oled = oledEditor(layer.oled, (lines) => {
+    layer.oled = lines;
     renderOled();
     markDirty();
-  };
+  });
   els.editor.appendChild(labeled("OLED labels", oled));
 
   if (selected.kind === "key") {
@@ -713,20 +939,10 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("OLED brightness", oledBrightness));
 
-  const splash = document.createElement("textarea");
-  splash.className = "oled-text";
-  splash.cols = 21;
-  splash.value = splashLines(config).join("\n");
-  const fitSplash = () => {
-    const lines = splash.value.split("\n").length;
-    splash.rows = Math.max(7, lines);
-  };
-  fitSplash();
-  splash.oninput = () => {
-    config.oled_splash = splash.value.split("\n");
-    fitSplash();
+  const splash = oledEditor(splashLines(config), (lines) => {
+    config.oled_splash = lines;
     markDirty();
-  };
+  });
   els.editor.appendChild(labeled("OLED splash", splash));
 }
 
