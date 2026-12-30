@@ -2,7 +2,7 @@
 
 # JC Pro Macro 2 (JCPM2) — 2027 Edition
 
-JC Pro Macro 2 is a browser-configurable macropad without installed software, based around the KB2040 RP2040 development board + a large rotary knob
+The JC Pro Macro 2 (2027 edition) is a browser-configurable macropad without installed software, based around the KB2040 RP2040 development board + a large rotary knob
 
 [New KB2040 version available soon on SmallRun](https://smallrun.net/shop/jc-devices/jc-pro-macro-2-keypad)
 
@@ -10,7 +10,7 @@ JC Pro Macro 2 is a browser-configurable macropad without installed software, ba
 
 ## New hardware: Adafruit KB2040 + enhanced main board
 
-The new JCPM2 uses an [Adafruit KB2040](https://www.adafruit.com/product/5302) (RP2040) for enhanced HID functionality.
+The 2027 JCPM2 uses an [Adafruit KB2040](https://www.adafruit.com/product/5302) (RP2040) for enhanced HID functionality.
 
 - Firmware: [`firmware/kb2040`](firmware/kb2040)
 - Live configurator (Chrome or Edge): http://www.jcpm2.com/
