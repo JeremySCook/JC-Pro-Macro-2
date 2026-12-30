@@ -35,7 +35,7 @@ CircuitPython firmware with a live USB serial configurator. Factory layers are V
    - `adafruit_display_text/`
    - `neopixel.mpy`
    - `adafruit_bus_device/`
-3. Copy to `CIRCUITPY/`: `boot.py`, `code.py`, `pins.py`, `schema.py`, `store.py`, `runtime.py`, `protocol.py`, `hid_map.py`, `snake.py`, and `default_config.json` from this directory.
+3. Copy to `CIRCUITPY/`: `boot.py`, `code.py`, `pins.py`, `schema.py`, `store.py`, `runtime.py`, `protocol.py`, `hid_map.py`, `snake.py`, `splash.py`, and `default_config.json` from this directory.
 4. Reboot
 
 ## Configurator

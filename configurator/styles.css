@@ -413,7 +413,77 @@ textarea.oled-text {
   flex: 1;
 }
 
+.grid {
+  grid-template-rows: auto 1fr;
+}
+
+#editor {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Zero width keeps the links from widening the board column. */
+.resources {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  width: 0;
+  min-width: 100%;
+}
+
+.resources h2 {
+  margin: 0 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.1rem;
+}
+
+.resources ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resources li {
+  padding: 6px 0;
+  color: var(--muted);
+}
+
+.resources a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.resources a::after {
+  content: "\a0\2197";
+  content: "\a0\2197" / "";
+  font-size: 0.85em;
+}
+
+.resources a:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 860px) {
+  .grid {
+    grid-template-rows: none;
+  }
+
+  #editor,
+  .resources {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .resources li {
+    padding: 4px 0;
+  }
+
+  .resources a {
+    display: inline-block;
+    padding: 8px 0;
+  }
+
   .wrap {
     grid-template-columns: minmax(0, max-content);
   }

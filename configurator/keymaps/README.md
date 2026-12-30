@@ -21,9 +21,8 @@ depending on your operating system, application version, and personal settings.
 
 | Application | OS | Description | Download |
 |---|---|---|---|
-
 | Media control | macOS | Basic media control | [Download](./jcpm2-media.json?raw=true) |  
-| Media control + Final Cut Pro | macOS | Media + Video editing and timeline controls | [Download](./detault-jcpm2-media-FCPX.json?raw=true) |
+| Media control + Final Cut Pro | macOS | Media + Video editing and timeline controls | [Download](./default-jcpm2-media-FCPX.json?raw=true) |
 
 * If new browser page with text pops up after clicking download,  
 right-click and select save as, save the file & import with configurator
