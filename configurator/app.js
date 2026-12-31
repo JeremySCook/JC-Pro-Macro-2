@@ -755,17 +755,38 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("Layer name", name));
 
-  const remove = document.createElement("button");
-  remove.textContent = "Remove current layer";
-  remove.className = "remove-layer";
-  remove.disabled = config.layers.length < 2;
-  remove.onclick = () => {
-    config.layers = removeLayer(config.layers, config.layers[layerIndex].id);
-    layerIndex = Math.max(0, layerIndex - 1);
-    markDirty();
-    render();
+  const removeBox = document.createElement("div");
+  removeBox.className = "remove-layer";
+  const showRemove = () => {
+    const remove = document.createElement("button");
+    remove.textContent = "Remove current layer";
+    remove.disabled = config.layers.length < 2;
+    remove.onclick = showRemoveConfirm;
+    removeBox.replaceChildren(remove);
   };
-  els.editor.appendChild(remove);
+  const showRemoveConfirm = () => {
+    const prompt = document.createElement("span");
+    prompt.textContent = "Remove " + layer.name + "?";
+    const confirm = document.createElement("button");
+    confirm.textContent = "Remove";
+    confirm.className = "primary";
+    confirm.onclick = () => {
+      config.layers = removeLayer(config.layers, config.layers[layerIndex].id);
+      layerIndex = Math.max(0, layerIndex - 1);
+      markDirty();
+      render();
+    };
+    const cancel = document.createElement("button");
+    cancel.textContent = "Cancel";
+    cancel.onclick = () => {
+      showRemove();
+      removeBox.firstChild.focus();
+    };
+    removeBox.replaceChildren(prompt, confirm, cancel);
+    cancel.focus();
+  };
+  showRemove();
+  els.editor.appendChild(removeBox);
 
   const color = document.createElement("input");
   color.type = "color";

@@ -382,8 +382,16 @@ button:disabled {
 }
 
 .remove-layer {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin: -2px 0 12px;
+}
+
+.remove-layer span {
+  flex-basis: 100%;
+  font-size: 14px;
 }
 
 input,
