@@ -81,7 +81,8 @@ const controlName = (where) =>
 
 // onLoad(config, entry) and onAdd(config, index, entry) return an error string,
 // or null on success. validate(config) returns an error string or null.
-export function createLibrary({ isConnected, onLoad, onAdd, getConfig, validate, describe }) {
+// onReplace(config, entry) replaces the whole layout. It defaults to onLoad.
+export function createLibrary({ isConnected, onLoad, onReplace = onLoad, onAdd, getConfig, validate, describe }) {
   const dialog = el("dialog", "library");
   dialog.setAttribute("aria-labelledby", "library-title");
 
@@ -102,7 +103,7 @@ export function createLibrary({ isConnected, onLoad, onAdd, getConfig, validate,
 
   let catalog = null;
   let session = 0;
-  let addOnly = false;
+  let pickerBack = null;
 
   const setStatus = (text, isError = false) => {
     status.textContent = text;
@@ -181,6 +182,10 @@ export function createLibrary({ isConnected, onLoad, onAdd, getConfig, validate,
       }
     }, "primary");
     const back = button("Back", () => {
+      if (pickerBack) {
+        pickerBack();
+        return;
+      }
       filterRow.hidden = false;
       renderList();
     });
@@ -261,10 +266,10 @@ export function createLibrary({ isConnected, onLoad, onAdd, getConfig, validate,
   const showLoad = (entry, actions) => {
     actions.classList.remove("confirming");
     const addLayers = button("Add layers", () => load(entry, actions, showPicker, true));
-    if (addOnly || entry.kind === "layer") {
+    if (entry.kind === "layer") {
       actions.replaceChildren(addLayers);
     } else {
-      actions.replaceChildren(addLayers, button("Load", () => showConfirm(entry, actions)));
+      actions.replaceChildren(addLayers, button("Load keymap", () => showConfirm(entry, actions)));
     }
   };
 
@@ -322,48 +327,78 @@ export function createLibrary({ isConnected, onLoad, onAdd, getConfig, validate,
     session++;
   });
 
-  return async function open({ onlyAdd = false } = {}) {
-    const current = ++session;
-    addOnly = onlyAdd;
-    title.textContent = addOnly ? "Add layers" : "Keymap library";
-    if (addOnly) {
-      note.textContent = `Choose a keymap, then pick the layers to add. Your settings stay the same. A layout can have up to ${MAX_LAYERS} layers.`;
-      if (!isConnected()) {
-        note.textContent += " Connect your pad first if you want them on it, because connecting replaces this layout.";
-      }
-    } else {
-      note.textContent = isConnected()
-        ? "Load replaces your layout and keeps your OLED type. Add layers keeps your layout and adds to it. Click Save afterward to store it on the pad."
-        : "Connect your pad first if you want to use a keymap on it. Connecting replaces this layout with the one on the pad.";
-    }
+  const openDialog = () => {
+    title.textContent = "Keymap library";
+    note.hidden = false;
+    note.textContent = isConnected()
+      ? "Load keymap replaces your layout and keeps your OLED type. Add layers keeps your layout and adds to it. Click Save afterward to store it on the pad."
+      : "Connect your pad first if you want to use a keymap on it. Connecting replaces this layout with the one on the pad.";
     filter.disabled = false;
     dialog.showModal();
-    if (!catalog) {
-      filterRow.hidden = true;
-      list.replaceChildren();
-      setStatus("Loading keymaps…");
-      try {
-        const data = await fetchJson("index.json");
-        if (!Array.isArray(data)) {
-          throw new Error("unexpected catalog format");
-        }
-        catalog = data.filter((entry) => !catalogEntryError(entry));
-      } catch (err) {
-        if (current === session) {
-          setStatus(`Could not load the keymap library: ${err.message}`, true);
-        }
-        return;
+  };
+
+  // An imported layout: replace the whole layout, or add some of its layers.
+  const importLayout = (source, name) => {
+    session++;
+    pickerBack = () => importLayout(source, name);
+    title.textContent = "Import " + name;
+    note.hidden = true;
+    filterRow.hidden = true;
+    setStatus("");
+    const replace = button("Replace layout", () => {
+      const error = onReplace(structuredClone(source), { name });
+      if (error) {
+        setStatus("Import rejected: " + error, true);
+      } else {
+        dialog.close();
       }
-      if (current !== session) {
-        return;
+    }, "primary");
+    const addLayers = button("Add layers", () => showPicker(source, { name }));
+    const footer = el("div", "library-actions");
+    footer.append(replace, addLayers);
+    list.replaceChildren(
+      el("p", "library-note", "Replace layout swaps your whole layout for this file. Add layers keeps your layout and adds the layers you choose."),
+      footer
+    );
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    replace.focus();
+  };
+
+  return {
+    open: async function open() {
+      const current = ++session;
+      pickerBack = null;
+      openDialog();
+      if (!catalog) {
+        filterRow.hidden = true;
+        list.replaceChildren();
+        setStatus("Loading keymaps…");
+        try {
+          const data = await fetchJson("index.json");
+          if (!Array.isArray(data)) {
+            throw new Error("unexpected catalog format");
+          }
+          catalog = data.filter((entry) => !catalogEntryError(entry));
+        } catch (err) {
+          if (current === session) {
+            setStatus(`Could not load the keymap library: ${err.message}`, true);
+          }
+          return;
+        }
+        if (current !== session) {
+          return;
+        }
       }
-    }
-    const systems = [...new Set(catalog.map((entry) => entry.os))].sort();
-    filter.replaceChildren(new Option("All", ""), ...systems.map((os) => new Option(os, os)));
-    filterRow.hidden = catalog.length === 0;
-    renderList();
-    if (!catalog.length) {
-      setStatus("The keymap library is empty.");
-    }
+      const systems = [...new Set(catalog.map((entry) => entry.os))].sort();
+      filter.replaceChildren(new Option("All", ""), ...systems.map((os) => new Option(os, os)));
+      filterRow.hidden = catalog.length === 0;
+      renderList();
+      if (!catalog.length) {
+        setStatus("The keymap library is empty.");
+      }
+    },
+    importLayout,
   };
 }

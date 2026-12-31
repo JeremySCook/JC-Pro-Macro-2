@@ -11,9 +11,9 @@ These keymaps provide application-specific keyboard shortcuts, macros, and rotar
 3. Customize the key and rotary encoder assignments as desired.
 4. Click **Save** to store the configuration on your JCPM2.
 
-Loading a keymap replaces your whole layout and keeps your OLED type setting. You can also download a keymap below and load it with the configurator's **Import** button.
+**Load keymap** replaces your whole layout and keeps your OLED type setting. You can also download a keymap below and open it with the configurator's **Import** button, which asks whether to replace your layout or add layers from the file.
 
-To mix keymaps, click **Add layers** in the Library, or **Add layer** then **From library**, and choose the layers you want. Your current layers and settings stay in place. The small side button can then cycle through your layers. A layout can hold up to 8 layers this way.
+To mix keymaps, click **Add layers** in the Library, or import a file and choose **Add layers**, then pick the layers you want. Your current layers and settings stay in place. The small side button can then cycle through your layers. A layout can hold up to 8 layers this way.
 
 No dedicated desktop configuration software is required.
 

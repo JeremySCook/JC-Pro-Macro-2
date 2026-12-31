@@ -1078,7 +1078,7 @@ function checkLayout(next) {
   return validateConfig(next, keys, media);
 }
 
-const openLibrary = createLibrary({
+const library = createLibrary({
   isConnected: () => link.connected,
   getConfig: () => config,
   validate: checkLayout,
@@ -1105,8 +1105,10 @@ const openLibrary = createLibrary({
     }
     return loadLayout(next, "Loaded " + entry.name);
   },
+  // An imported file brings its own settings, as Import always has.
+  onReplace: (next, entry) => loadLayout(next, "Imported " + entry.name),
 });
-document.getElementById("library").onclick = () => openLibrary();
+document.getElementById("library").onclick = () => library.open();
 
 els.importFile.onchange = () => {
   const file = els.importFile.files && els.importFile.files[0];
@@ -1122,49 +1124,18 @@ els.importFile.onchange = () => {
       setStatus("Import is not JSON");
       return;
     }
-    const error = loadLayout(parsed, "Imported layout");
+    const error = checkLayout(parsed);
     if (error) {
       setStatus("Import rejected: " + error);
+      return;
     }
+    library.importLayout(parsed, file.name);
   };
   reader.onerror = () => setStatus("Could not read the layout file");
   reader.readAsText(file);
 };
 
-const layerMenu = document.getElementById("layer-menu");
-
-function showLayerMenu(open) {
-  layerMenu.hidden = !open;
-  els.addLayer.setAttribute("aria-expanded", String(open));
-  if (open) {
-    // Open toward whichever side has room.
-    const row = els.addLayer.closest(".actions").getBoundingClientRect();
-    const box = els.addLayer.getBoundingClientRect();
-    layerMenu.classList.toggle("align-left", box.left + layerMenu.offsetWidth <= row.right);
-  }
-}
-
-els.addLayer.onclick = () => showLayerMenu(layerMenu.hidden);
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".layer-menu")) {
-    showLayerMenu(false);
-  }
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !layerMenu.hidden) {
-    showLayerMenu(false);
-    els.addLayer.focus();
-  }
-});
-
-document.getElementById("add-from-library").onclick = () => {
-  showLayerMenu(false);
-  els.addLayer.focus();
-  openLibrary({ onlyAdd: true });
-};
-
-document.getElementById("add-blank").onclick = () => {
-  showLayerMenu(false);
+els.addLayer.onclick = () => {
   if (config.layers.length >= MAX_LAYERS) {
     setStatus(`A layout can have up to ${MAX_LAYERS} layers`);
     return;
