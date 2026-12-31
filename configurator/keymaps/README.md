@@ -26,6 +26,7 @@ depending on your operating system, application version, and personal settings.
 |---|---|---|---|---|---|
 | Media control | Media | macOS | Basic media control | JC Devices | [Download](./media/media-macos.json?raw=true) |
 | Media control + Final Cut Pro | Video | macOS | Media + Video editing and timeline controls | JC Devices | [Download](./video/media-final-cut-macos.json?raw=true) |
+| Grok Build | AI | macOS | Agent controls and ready-made prompts for the Grok Build desktop app. Uses default shortcuts. Focus the chat input before typing a prompt. | JC Devices | [Download](./ai/grok-build-macos.json?raw=true) |
 
 <!-- keymap-table:end -->
 

@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "brightness": 191,
+  "leds_on": true,
+  "sleep_minutes": 10,
+  "led_anim": "solid",
+  "oled_type": "ssd1306",
+  "oled_brightness": 255,
+  "oled_splash": [
+    "",
+    "",
+    "    CONFIGURE VIA",
+    "",
+    "      JCPM2.COM",
+    "",
+    ""
+  ],
+  "layers": [
+    {
+      "id": "agent",
+      "name": "Agent",
+      "oled": [
+        "(PREV NEXT) AGENT",
+        "",
+        "NEW       MODE STOP",
+        "",
+        "PRMT      CHAT DIFF",
+        "",
+        "TALK PAST BULD SEND"
+      ],
+      "underglow": [
+        0,
+        20,
+        70
+      ],
+      "key_colors": [
+        null,
+        null,
+        [
+          90,
+          40,
+          0
+        ],
+        null,
+        null,
+        [
+          90,
+          0,
+          0
+        ],
+        null,
+        [
+          0,
+          90,
+          0
+        ],
+        null,
+        null
+      ],
+      "keys": [
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "N"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_SHIFT",
+            "TAB"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "LEFT_SHIFT",
+            "BACKSPACE"
+          ]
+        },
+        {
+          "type": "tg",
+          "layer": "prompts"
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "L"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "E"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "LEFT_SHIFT",
+            "SPACE"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "V"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "ENTER"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "ENTER"
+          ]
+        }
+      ],
+      "encoder": {
+        "ccw": {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "LEFT_ALT",
+            "UP_ARROW"
+          ]
+        },
+        "cw": {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "LEFT_ALT",
+            "DOWN_ARROW"
+          ]
+        }
+      }
+    },
+    {
+      "id": "prompts",
+      "name": "Prompts",
+      "oled": [
+        "(UP   DOWN) PROMPTS",
+        "",
+        "CHAT      WHY? BUGS",
+        "",
+        "BACK      TEST SIMP",
+        "",
+        "UNDO PUSH GO   SEND"
+      ],
+      "underglow": [
+        45,
+        0,
+        70
+      ],
+      "key_colors": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        [
+          0,
+          90,
+          0
+        ],
+        null,
+        null
+      ],
+      "keys": [
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "I"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Explain what you changed and why."
+        },
+        {
+          "type": "text",
+          "text": "Review these changes for bugs."
+        },
+        {
+          "type": "tg",
+          "layer": "prompts"
+        },
+        {
+          "type": "text",
+          "text": "Run the tests and fix any failures."
+        },
+        {
+          "type": "text",
+          "text": "Simplify this without changing its behavior."
+        },
+        {
+          "type": "text",
+          "text": "Undo that change."
+        },
+        {
+          "type": "text",
+          "text": "Commit and push these changes."
+        },
+        {
+          "type": "text",
+          "text": "Looks good, go ahead."
+        },
+        {
+          "type": "key",
+          "codes": [
+            "ENTER"
+          ]
+        }
+      ],
+      "encoder": {
+        "ccw": {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "LEFT_SHIFT",
+            "K"
+          ]
+        },
+        "cw": {
+          "type": "key",
+          "codes": [
+            "LEFT_GUI",
+            "LEFT_SHIFT",
+            "J"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -14,5 +14,13 @@
     "description": "Media + Video editing and timeline controls",
     "author": "JC Devices",
     "file": "video/media-final-cut-macos.json"
+  },
+  {
+    "name": "Grok Build",
+    "category": "AI",
+    "os": "macOS",
+    "description": "Agent controls and ready-made prompts for the Grok Build desktop app. Uses default shortcuts. Focus the chat input before typing a prompt.",
+    "author": "JC Devices",
+    "file": "ai/grok-build-macos.json"
   }
 ]
