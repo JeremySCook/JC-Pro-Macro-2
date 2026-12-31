@@ -16,6 +16,14 @@
     "file": "media/media-windows.json"
   },
   {
+    "name": "Media control",
+    "category": "Media",
+    "os": "Linux",
+    "description": "Basic media control",
+    "author": "JC Devices",
+    "file": "media/media-linux.json"
+  },
+  {
     "name": "Media control + Final Cut Pro",
     "category": "Video",
     "os": "macOS",

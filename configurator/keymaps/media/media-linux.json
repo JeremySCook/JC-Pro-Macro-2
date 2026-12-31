@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "brightness": 191,
+  "leds_on": true,
+  "sleep_minutes": 10,
+  "led_anim": "solid",
+  "oled_type": "ssd1306",
+  "oled_brightness": 255,
+  "oled_splash": [
+    "",
+    "",
+    "    CONFIGURE VIA",
+    "",
+    "      JCPM2.COM",
+    "",
+    ""
+  ],
+  "layers": [
+    {
+      "id": "volume",
+      "name": "Media",
+      "oled": [
+        "(VOL- VOL+) LAYER0",
+        "",
+        "MUTE      SLOW FAST",
+        "",
+        "LAYR      10BK 10FW",
+        "",
+        "MREV MPLA MFWD +OPT"
+      ],
+      "underglow": [
+        60,
+        0,
+        0
+      ],
+      "keys": [
+        {
+          "type": "media",
+          "code": "MUTE"
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_SHIFT",
+            "COMMA"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "LEFT_SHIFT",
+            "PERIOD"
+          ]
+        },
+        {
+          "type": "df",
+          "layer": "volume"
+        },
+        {
+          "type": "key",
+          "codes": [
+            "J"
+          ]
+        },
+        {
+          "type": "key",
+          "codes": [
+            "L"
+          ]
+        },
+        {
+          "type": "media",
+          "code": "SCAN_PREVIOUS_TRACK"
+        },
+        {
+          "type": "media",
+          "code": "PLAY_PAUSE"
+        },
+        {
+          "type": "media",
+          "code": "SCAN_NEXT_TRACK"
+        },
+        {
+          "type": "tg",
+          "layer": "volume_mod"
+        }
+      ],
+      "encoder": {
+        "ccw": {
+          "type": "media",
+          "code": "VOLUME_DECREMENT"
+        },
+        "cw": {
+          "type": "media",
+          "code": "VOLUME_INCREMENT"
+        }
+      }
+    },
+    {
+      "id": "volume_mod",
+      "name": "Media-mod",
+      "oled": [
+        "____ ____ 0-MOD",
+        "",
+        "____      BRI+ ANIM",
+        "",
+        "____      BRI- TOGG",
+        "",
+        "____ SNAKE ____ -OPT"
+      ],
+      "underglow": [
+        30,
+        0,
+        30
+      ],
+      "keys": [
+        {
+          "type": "none"
+        },
+        {
+          "type": "led_brightness",
+          "delta": 20
+        },
+        {
+          "type": "led_anim"
+        },
+        {
+          "type": "none"
+        },
+        {
+          "type": "led_brightness",
+          "delta": -20
+        },
+        {
+          "type": "led_toggle"
+        },
+        {
+          "type": "none"
+        },
+        {
+          "type": "game_snake"
+        },
+        {
+          "type": "none"
+        },
+        {
+          "type": "tg",
+          "layer": "volume_mod"
+        }
+      ],
+      "encoder": {
+        "ccw": {
+          "type": "none"
+        },
+        "cw": {
+          "type": "none"
+        }
+      }
+    }
+  ]
+}
