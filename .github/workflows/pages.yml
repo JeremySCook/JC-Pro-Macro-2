@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Check keymap library
         run: node scripts/check-keymaps.mjs
+      - name: Test adding library layers
+        run: node scripts/test-layers.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -93,7 +93,7 @@ const table = [
   "|---|---|---|---|---|---|",
   ...catalog.map(
     (e) =>
-      `| ${cell(e.name)} | ${cell(e.category)} | ${cell(e.os)} | ${cell(e.description)} | ${cell(e.author)} | [Download](./${e.file}?raw=true) |`
+      `| ${cell(e.name)} | ${cell(e.category)} | ${cell(e.os)} | ${e.kind === "layer" ? "Add-on layer: " : ""}${cell(e.description)} | ${cell(e.author)} | [Download](./${e.file}?raw=true) |`
   ),
 ].join("\n");
 

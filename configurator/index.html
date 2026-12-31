@@ -38,7 +38,13 @@
           <button id="import-layout">Import</button>
           <button id="library">Library</button>
           <input id="import-file" type="file" accept=".json,application/json" hidden />
-          <button id="add-layer">Add layer</button>
+          <div class="layer-menu">
+            <button id="add-layer" aria-expanded="false" aria-controls="layer-menu">Add layer</button>
+            <div id="layer-menu" class="layer-menu-items" hidden>
+              <button id="add-blank">Blank layer</button>
+              <button id="add-from-library">From library</button>
+            </div>
+          </div>
         </div>
       </header>
       <div class="grid">

@@ -8,6 +8,7 @@ import {
   PCB_OUTLINE,
 } from "./default-config.js";
 import { KEY_NAMES, MEDIA_NAMES } from "./keycodes.js";
+import { MAX_LAYERS, removeLayer, uniqueName } from "./layers.js";
 import { createLedPreview, ledForKey } from "./led-preview.js";
 import { createLibrary } from "./library.js";
 import { BoardLink } from "./protocol.js";
@@ -810,10 +811,8 @@ function renderEditor() {
   remove.textContent = "Remove this layer";
   remove.disabled = config.layers.length < 2;
   remove.onclick = () => {
-    const removed = config.layers[layerIndex].id;
-    config.layers.splice(layerIndex, 1);
+    config.layers = removeLayer(config.layers, config.layers[layerIndex].id);
     layerIndex = Math.max(0, layerIndex - 1);
-    retargetLayers(removed, config.layers[0].id);
     markDirty();
     render();
   };
@@ -911,21 +910,6 @@ function renderEditor() {
     markDirty();
   });
   els.editor.appendChild(labeled("OLED splash", splash));
-}
-
-function retargetLayers(removed, fallback) {
-  for (const layer of config.layers) {
-    for (const action of layer.keys) {
-      if (action.layer === removed) {
-        action.layer = fallback;
-      }
-    }
-    for (const side of ["ccw", "cw"]) {
-      if (layer.encoder[side].layer === removed) {
-        layer.encoder[side].layer = fallback;
-      }
-    }
-  }
 }
 
 function render() {
@@ -1089,8 +1073,31 @@ function loadLayout(next, message) {
   return null;
 }
 
-document.getElementById("library").onclick = createLibrary({
+function checkLayout(next) {
+  const { keys, media } = knownSets();
+  return validateConfig(next, keys, media);
+}
+
+const openLibrary = createLibrary({
   isConnected: () => link.connected,
+  getConfig: () => config,
+  validate: checkLayout,
+  describe: (action) => (action.type === "text" ? `"${action.text}"` : labelAction(action)),
+  onAdd: (next, index, entry) => {
+    const error = checkLayout(next);
+    if (error) {
+      return error;
+    }
+    config = normalizeConfig(next);
+    layerIndex = index;
+    selected = { kind: "key", index: 0 };
+    markDirty();
+    render();
+    if (!link.connected) {
+      setStatus("Added layers from " + entry.name);
+    }
+    return null;
+  },
   onLoad: (next, entry) => {
     if (next && typeof next === "object" && !Array.isArray(next)) {
       // The OLED type belongs to the user's hardware.
@@ -1099,6 +1106,7 @@ document.getElementById("library").onclick = createLibrary({
     return loadLayout(next, "Loaded " + entry.name);
   },
 });
+document.getElementById("library").onclick = () => openLibrary();
 
 els.importFile.onchange = () => {
   const file = els.importFile.files && els.importFile.files[0];
@@ -1123,12 +1131,54 @@ els.importFile.onchange = () => {
   reader.readAsText(file);
 };
 
-els.addLayer.onclick = () => {
-  const id = "layer_" + (config.layers.length + 1);
+const layerMenu = document.getElementById("layer-menu");
+
+function showLayerMenu(open) {
+  layerMenu.hidden = !open;
+  els.addLayer.setAttribute("aria-expanded", String(open));
+  if (open) {
+    // Open toward whichever side has room.
+    const row = els.addLayer.closest(".actions").getBoundingClientRect();
+    const box = els.addLayer.getBoundingClientRect();
+    layerMenu.classList.toggle("align-left", box.left + layerMenu.offsetWidth <= row.right);
+  }
+}
+
+els.addLayer.onclick = () => showLayerMenu(layerMenu.hidden);
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".layer-menu")) {
+    showLayerMenu(false);
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !layerMenu.hidden) {
+    showLayerMenu(false);
+    els.addLayer.focus();
+  }
+});
+
+document.getElementById("add-from-library").onclick = () => {
+  showLayerMenu(false);
+  els.addLayer.focus();
+  openLibrary({ onlyAdd: true });
+};
+
+document.getElementById("add-blank").onclick = () => {
+  showLayerMenu(false);
+  if (config.layers.length >= MAX_LAYERS) {
+    setStatus(`A layout can have up to ${MAX_LAYERS} layers`);
+    return;
+  }
+  const ids = new Set(config.layers.map((layer) => layer.id));
+  let number = config.layers.length + 1;
+  while (ids.has("layer_" + number)) {
+    number++;
+  }
+  const id = "layer_" + number;
   const none = { type: "none" };
   config.layers.push({
     id,
-    name: "Layer " + (config.layers.length + 1),
+    name: uniqueName("Layer " + number, new Set(config.layers.map((layer) => layer.name)), " "),
     oled: [id.toUpperCase(), "", "", "", "", "", ""],
     underglow: [40, 40, 40],
     keys: Array.from({ length: 10 }, () => ({ ...none })),
