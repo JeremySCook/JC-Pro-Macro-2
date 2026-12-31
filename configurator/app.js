@@ -755,6 +755,18 @@ function renderEditor() {
   };
   els.editor.appendChild(labeled("Layer name", name));
 
+  const remove = document.createElement("button");
+  remove.textContent = "Remove current layer";
+  remove.className = "remove-layer";
+  remove.disabled = config.layers.length < 2;
+  remove.onclick = () => {
+    config.layers = removeLayer(config.layers, config.layers[layerIndex].id);
+    layerIndex = Math.max(0, layerIndex - 1);
+    markDirty();
+    render();
+  };
+  els.editor.appendChild(remove);
+
   const color = document.createElement("input");
   color.type = "color";
   color.value = rgbToHex(layer.underglow);
@@ -806,17 +818,6 @@ function renderEditor() {
       })
     );
   }
-
-  const remove = document.createElement("button");
-  remove.textContent = "Remove this layer";
-  remove.disabled = config.layers.length < 2;
-  remove.onclick = () => {
-    config.layers = removeLayer(config.layers, config.layers[layerIndex].id);
-    layerIndex = Math.max(0, layerIndex - 1);
-    markDirty();
-    render();
-  };
-  els.editor.appendChild(remove);
 
   const sleep = document.createElement("input");
   sleep.type = "number";

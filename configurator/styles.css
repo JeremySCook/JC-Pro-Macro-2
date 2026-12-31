@@ -381,6 +381,11 @@ button:disabled {
   font-size: 12px;
 }
 
+.remove-layer {
+  display: block;
+  margin: -2px 0 12px;
+}
+
 input,
 select,
 textarea {
